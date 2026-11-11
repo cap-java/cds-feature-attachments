@@ -74,12 +74,17 @@ sequenceDiagram
     H->>OB: Mark for Deletion
     OB-->>H: return
     H-->>User: return
+    deactivate DB
 
-    DB-->>-OB: return closed
+    note over OB: transaction closed, outbox triggers
+    OB->>+DB: Create Transaction
+    DB-->>OB: return created
     OB->>AS: Mark for Deletion
     AS->>ASH: Mark for Deletion
     ASH-->>AS: return
     AS-->>OB: return
+    OB->>DB: Dequeue message
+    DB-->>-OB: return closed
 ```
 
 After an error occurs in the database transaction, the create handler creates a new transaction
@@ -127,12 +132,17 @@ sequenceDiagram
     H->>OB: Mark for Deletion
     OB-->>H: return
     H-->>User: return
+    deactivate DB
 
-    DB-->>-OB: return closed
+    note over OB: transaction closed, outbox triggers
+    OB->>+DB: Create Transaction
+    DB-->>OB: return created
     OB->>AS: Mark for Deletion
     AS->>ASH: Mark for Deletion
     ASH-->>AS: return
     AS-->>OB: return
+    OB->>DB: Dequeue message
+    DB-->>-OB: return closed
 ```
 
 The delete handler calls the outbox (attachment service as an outboxed service) to mark the content as deleted.
@@ -197,12 +207,17 @@ sequenceDiagram
     H->>PS: Store documentId
     PS-->>H: return
     H-->>User: return
+    deactivate DB
 
-    DB-->>-OB: return closed
+    note over OB: transaction closed, outbox triggers
+    OB->>+DB: Create Transaction
+    DB-->>OB: return created
     OB->>AS: Mark for Deletion of existing document
     AS->>ASH: Mark for Deletion of existing document
     ASH-->>AS: return
     AS-->>OB: return
+    OB->>DB: Dequeue message
+    DB-->>-OB: return closed
 ```
 
 The update is implemented as a delete and new create process.
@@ -244,12 +259,17 @@ sequenceDiagram
     H->>OB: Mark for Deletion of new created document
     OB-->>H: return
     H-->>User: return
+    deactivate DB
 
-    DB-->>-OB: return closed
+    note over OB: transaction closed, outbox triggers
+    OB->>+DB: Create Transaction
+    DB-->>OB: return created
     OB->>AS: Mark for Deletion of new created document
     AS->>ASH: Mark for Deletion of new created document
     ASH-->>AS: return
     AS-->>OB: return
+    OB->>DB: Dequeue message
+    DB-->>-OB: return closed
 ```
 
 In case of errors and rollback of the database transaction, the outbox entry for the deletion mark of the existing content
