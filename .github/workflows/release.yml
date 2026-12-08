@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   release:
-    uses: cap-java/.github/.github/workflows/release.yml@main
+    uses: cap-java/.github/.github/workflows/release.yml@cdb02625a37717e353b73580c15cb6985add1d87 #main
     with:
       blackduck-project-name: com.sap.cds.feature.attachments
       blackduck-included-modules: cds-feature-attachments,cds-feature-attachments-oss,cds-feature-attachments-fs
