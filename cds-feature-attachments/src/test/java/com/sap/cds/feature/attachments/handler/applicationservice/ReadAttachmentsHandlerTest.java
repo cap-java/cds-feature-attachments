@@ -194,7 +194,7 @@ class ReadAttachmentsHandlerTest {
     attachment.setContentId("some ID");
     attachment.setContent(null);
     attachment.setStatus(status);
-    doThrow(AttachmentStatusException.class).when(attachmentStatusValidator).verifyStatus(status);
+    doThrow(AttachmentStatusException.class).when(attachmentStatusValidator).rejectIfNotClean(status);
 
     List<CdsData> attachments = List.of(attachment);
     assertThrows(
@@ -214,7 +214,7 @@ class ReadAttachmentsHandlerTest {
 
     assertDoesNotThrow(() -> cut.processAfter(readEventContext, List.of(attachment)));
 
-    doThrow(AttachmentStatusException.class).when(attachmentStatusValidator).verifyStatus(status);
+    doThrow(AttachmentStatusException.class).when(attachmentStatusValidator).rejectIfNotClean(status);
     var content = attachment.getContent();
     assertThat(content).isInstanceOf(LazyProxyInputStream.class);
     verifyNoInteractions(attachmentService);
@@ -278,7 +278,7 @@ class ReadAttachmentsHandlerTest {
     attachment.setScannedAt(Instant.now().minus(4, ChronoUnit.DAYS));
     doThrow(AttachmentStatusException.class)
         .when(attachmentStatusValidator)
-        .verifyStatus(StatusCode.SCANNING);
+        .rejectIfNotClean(StatusCode.SCANNING);
 
     List<CdsData> attachments = List.of(attachment);
     assertThrows(
@@ -303,7 +303,7 @@ class ReadAttachmentsHandlerTest {
     attachment.setScannedAt(null);
     doThrow(AttachmentStatusException.class)
         .when(attachmentStatusValidator)
-        .verifyStatus(StatusCode.SCANNING);
+        .rejectIfNotClean(StatusCode.SCANNING);
 
     List<CdsData> attachments = List.of(attachment);
     assertThrows(
@@ -365,7 +365,7 @@ class ReadAttachmentsHandlerTest {
             readEventContext.getTarget(),
             attachment.getContentId(),
             new FieldAccessor.Composition());
-    verify(attachmentStatusValidator).verifyStatus(StatusCode.UNSCANNED);
+    verify(attachmentStatusValidator).rejectIfNotClean(StatusCode.UNSCANNED);
     verifyNoInteractions(persistenceService);
   }
 
@@ -472,7 +472,7 @@ class ReadAttachmentsHandlerTest {
     attachment.setStatus(StatusCode.UNSCANNED);
     doThrow(AttachmentStatusException.class)
         .when(attachmentStatusValidator)
-        .verifyStatus(StatusCode.UNSCANNED);
+        .rejectIfNotClean(StatusCode.UNSCANNED);
 
     List<CdsData> attachments = List.of(attachment);
     assertThrows(

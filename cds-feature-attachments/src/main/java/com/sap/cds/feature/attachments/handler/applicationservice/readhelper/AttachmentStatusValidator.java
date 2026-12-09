@@ -17,7 +17,7 @@ public class AttachmentStatusValidator {
    * @param attachmentStatus the status of the attachment to verify
    * @throws AttachmentStatusException if the attachment status is not CLEAN
    */
-  public void verifyStatus(String attachmentStatus) throws AttachmentStatusException {
+  public void rejectIfNotClean(String attachmentStatus) throws AttachmentStatusException {
     if (!StatusCode.CLEAN.equals(attachmentStatus)) {
       throw StatusCode.UNSCANNED.equals(attachmentStatus)
               || StatusCode.SCANNING.equals(attachmentStatus)
