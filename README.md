@@ -290,19 +290,33 @@ annotate Books.attachments with {
 
 ### Content Disposition
 
-Attachment content is served with `Content-Disposition: attachment`. Browsers therefore download the file instead of rendering it inline in the application origin. This is the safe default that mitigates stored XSS attacks via user-uploaded HTML or SVG payloads, because the content type of a stored attachment is derived from the uploaded file.
+The `Content-Disposition` header controls whether a browser **downloads** a file or **renders it inline** in the page.
 
-If your application intentionally wants to preview certain attachments inline (e.g. images restricted via `@Core.AcceptableMediaTypes`), you can opt in explicitly in your own CDS model:
+Both `Attachments` (composition-based) and `Attachment` (single-file) serve content with `Content-Disposition: attachment` by default. Browsers therefore trigger a file download instead of rendering the content. This is the safe default: it prevents stored XSS attacks via user-uploaded HTML or SVG payloads.
+
+To serve attachments inline (e.g. to display images directly in the browser), opt in explicitly and restrict the allowed MIME types at the same time — otherwise file types the browser can render (including HTML or SVG, which can execute scripts) would be displayed inline:
+
+For composition-based attachments:
 
 ```cds
-using { sap.attachments.Attachments } from '@cap-js/cds-feature-attachments';
-
 annotate Books.attachments with {
+  content @Core.AcceptableMediaTypes: ['image/jpeg', 'image/png'];
   content @Core.ContentDisposition.Type: 'inline';
 }
 ```
 
-> **Security warning:** Only enable inline disposition for MIME types that cannot execute script — for example, plain images such as `image/jpeg` or `image/png` — restricted via `@Core.AcceptableMediaTypes`. Never enable inline disposition for `image/svg+xml`, `text/html`, `application/xhtml+xml`, or `application/xml` when the uploader is not fully trusted. Note that `application/pdf` may execute JavaScript in some PDF viewers (notably Adobe Reader); verify the viewer used by your target audience before allowing PDFs inline.
+For single-file attachments:
+
+```cds
+annotate Books : coverImage with {
+  content @Core.AcceptableMediaTypes: ['image/jpeg', 'image/png'];
+  content @Core.ContentDisposition.Type: 'inline';
+}
+```
+
+Fiori Elements UIs may use the `@Core.AcceptableMediaTypes` annotation to filter the file picker; the plugin itself enforces it server-side at upload time.
+
+> **Security warning:** When opting in to inline disposition, only allow MIME types that cannot execute script. Safe examples: `image/jpeg`, `image/png`, `image/webp`. Do **not** allow `image/svg+xml`, `text/html`, `application/xhtml+xml`, or `application/xml` when the uploader is not fully trusted. `application/pdf` may execute JavaScript in some PDF viewers (notably Adobe Reader) — verify the viewer used by your target audience before allowing PDFs inline.
 
 ### Outbox
 
