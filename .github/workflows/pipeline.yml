@@ -78,11 +78,11 @@ jobs:
       - name: Bind CF Services
         uses: ./.github/actions/cf-bind
         with:
-          cf-api: ${{ secrets[format('CF_API_{0}', matrix.hyperscaler)] }}
-          cf-org: ${{ secrets[format('CF_ORG_{0}', matrix.hyperscaler)] }}
-          cf-space: ${{ secrets[format('CF_SPACE_{0}', matrix.hyperscaler)] }}
-          cf-user-origin: ${{ secrets.CF_USER_ORIGIN }}
-          cis-issuer-uri: ${{ secrets.CIS_ISSUER_URI }}
+          cf-api: ${{ vars[format('CF_API_{0}', matrix.hyperscaler)] }}
+          cf-org: ${{ vars[format('CF_ORG_{0}', matrix.hyperscaler)] }}
+          cf-space: ${{ vars[format('CF_SPACE_{0}', matrix.hyperscaler)] }}
+          cf-user-origin: ${{ vars.CF_USER_ORIGIN }}
+          cis-issuer-uri: ${{ vars.CIS_ISSUER_URI }}
           auth-method: ${{ matrix.auth-method }}
 
       - name: Integration Tests
