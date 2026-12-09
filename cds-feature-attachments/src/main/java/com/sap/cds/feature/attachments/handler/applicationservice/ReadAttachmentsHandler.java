@@ -62,6 +62,18 @@ public class ReadAttachmentsHandler implements EventHandler {
 
   private static final Logger logger = LoggerFactory.getLogger(ReadAttachmentsHandler.class);
 
+  // Non-readable placeholder stream for metadata-only responses. The OData adapter requires a
+  // non-null content field to generate a mediaReadLink; actual content is served by the subsequent
+  // $value request
+  private static final InputStream PLACEHOLDER_INPUT_STREAM =
+      new InputStream() {
+        @Override
+        public int read() {
+          throw new UnsupportedOperationException(
+              "Placeholder Stream - the actual content is read by a $value request");
+        }
+      };
+
   /**
    * The duration after which a previously scanned attachment is considered stale and must be
    * rescanned on download, as recommended by the SAP Malware Scanning Service FAQ.
@@ -122,12 +134,16 @@ public class ReadAttachmentsHandler implements EventHandler {
               if (isContentValueRequest(path.target().keys()) || attachmentCtx.isInline()) {
                 triggerRescanIfStale(path, attachment, attachmentCtx);
                 statusValidator.rejectIfNotClean(attachment.getStatus());
+                Supplier<InputStream> supplier =
+                    nonNull(content)
+                        ? () -> content
+                        : () -> attachmentService.readAttachment(attachment.getContentId());
+                return new LazyProxyInputStream(supplier, statusValidator, attachment.getStatus());
+              } else {
+                // Stream is only needed for OData adapter to generate a mediaReadLink. It is never read.
+                return new LazyProxyInputStream(
+                    () -> PLACEHOLDER_INPUT_STREAM, statusValidator, attachment.getStatus());
               }
-              Supplier<InputStream> supplier =
-                  nonNull(content)
-                      ? () -> content
-                      : () -> attachmentService.readAttachment(attachment.getContentId());
-              return new LazyProxyInputStream(supplier, statusValidator, attachment.getStatus());
             } else {
               return value;
             }
