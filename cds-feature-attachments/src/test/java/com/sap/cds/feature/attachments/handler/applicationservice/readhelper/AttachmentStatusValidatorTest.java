@@ -33,7 +33,7 @@ class AttachmentStatusValidatorTest {
 
   @Test
   void noExceptionIsThrown() {
-    assertDoesNotThrow(() -> cut.verifyStatus(StatusCode.CLEAN));
+    assertDoesNotThrow(() -> cut.rejectIfNotClean(StatusCode.CLEAN));
   }
 
   @ParameterizedTest
@@ -45,7 +45,7 @@ class AttachmentStatusValidatorTest {
         "some other status"
       })
   void exceptionIsThrown(String status) {
-    var exception = assertThrows(AttachmentStatusException.class, () -> cut.verifyStatus(status));
+    var exception = assertThrows(AttachmentStatusException.class, () -> cut.rejectIfNotClean(status));
     if (StatusCode.UNSCANNED.equals(status) || StatusCode.SCANNING.equals(status)) {
       assertThat(exception.getErrorStatus()).isEqualTo(AttachmentErrorStatuses.NOT_SCANNED);
       assertThat(exception.getPlainMessage())
@@ -68,7 +68,7 @@ class AttachmentStatusValidatorTest {
     observer.start();
 
     try {
-      cut.verifyStatus(status);
+      cut.rejectIfNotClean(status);
     } catch (AttachmentStatusException ignored) {
       // ignore
     }

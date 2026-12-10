@@ -118,7 +118,7 @@ class LazyProxyInputStreamTest {
   @ParameterizedTest
   @ValueSource(strings = {StatusCode.UNSCANNED, StatusCode.INFECTED})
   void exceptionIfWrongStatus(String status) {
-    doThrow(AttachmentStatusException.class).when(attachmentStatusValidator).verifyStatus(status);
+    doThrow(AttachmentStatusException.class).when(attachmentStatusValidator).rejectIfNotClean(status);
 
     cut =
         new LazyProxyInputStream(

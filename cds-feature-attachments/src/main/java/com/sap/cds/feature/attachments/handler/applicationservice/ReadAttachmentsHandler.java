@@ -119,7 +119,10 @@ public class ReadAttachmentsHandler implements EventHandler {
             Attachments attachment = attachmentCtx.extractFrom(path.target().values());
             InputStream content = attachment.getContent();
             if (nonNull(attachment.getContentId())) {
-              verifyStatus(path, attachment, attachmentCtx);
+              if (isContentValueRequest(path.target().keys()) || attachmentCtx.isInline()) {
+                triggerRescanIfStale(path, attachment, attachmentCtx);
+                statusValidator.rejectIfNotClean(attachment.getStatus());
+              }
               Supplier<InputStream> supplier =
                   nonNull(content)
                       ? () -> content
@@ -136,24 +139,21 @@ public class ReadAttachmentsHandler implements EventHandler {
     }
   }
 
-  private void verifyStatus(Path path, Attachments attachment, FieldAccessor attachmentCtx) {
-    if (areKeysEmpty(path.target().keys()) || attachmentCtx.isInline()) {
-      String currentStatus = attachment.getStatus();
-      logger.debug(
-          "In verify status for content id {} and status {}",
-          attachment.getContentId(),
-          currentStatus);
-      if (scannerAvailable && needsScan(currentStatus, attachment.getScannedAt())) {
-        if (StatusCode.CLEAN.equals(currentStatus)) {
-          transitionToScanning(path.target().entity(), attachment, attachmentCtx);
-        }
-        logger.debug(
-            "Scanning content with ID {} for malware, has current status {}",
+  private void triggerRescanIfStale(Path path, Attachments attachment, FieldAccessor attachmentCtx) {
+    String currentStatus = attachment.getStatus();
+    logger.debug(
+            "In verify status for content id {} and status {}",
             attachment.getContentId(),
             currentStatus);
-        scanExecutor.scanAsync(path.target().entity(), attachment.getContentId(), attachmentCtx);
+    if (scannerAvailable && needsScan(currentStatus, attachment.getScannedAt())) {
+      if (StatusCode.CLEAN.equals(currentStatus)) {
+        transitionToScanning(path.target().entity(), attachment, attachmentCtx);
       }
-      statusValidator.verifyStatus(attachment.getStatus());
+      logger.debug(
+              "Scanning content with ID {} for malware, has current status {}",
+              attachment.getContentId(),
+              currentStatus);
+      scanExecutor.scanAsync(path.target().entity(), attachment.getContentId(), attachmentCtx);
     }
   }
 
@@ -183,8 +183,8 @@ public class ReadAttachmentsHandler implements EventHandler {
     Attachments updateData = Attachments.create();
     updateData.put(statusCol, StatusCode.SCANNING);
 
-    // Filter by contentId because primary keys are unavailable during content-only reads
-    // (areKeysEmpty returns true). This is consistent with DefaultAttachmentMalwareScanner.
+    // Filter by contentId because primary keys are unavailable during $value requests
+    // (isContentValueRequest returns true). This is consistent with DefaultAttachmentMalwareScanner.
     CqnUpdate update =
         Update.entity(entity)
             .data(updateData)
@@ -194,7 +194,8 @@ public class ReadAttachmentsHandler implements EventHandler {
     attachment.setStatus(StatusCode.SCANNING);
   }
 
-  private boolean areKeysEmpty(Map<String, Object> keys) {
+  private boolean isContentValueRequest(Map<String, Object> keys) {
+    // primary keys are unavailable during $value requests
     return keys.values().stream().allMatch(Objects::isNull);
   }
 }
