@@ -9,4 +9,4 @@ on:
 
 jobs:
   label-issue:
-    uses: cap-java/.github/.github/workflows/issue.yml@b5eb1ad6341e9fd1d681c42f3b36c4b750a7dac2 #main
+    uses: cap-java/.github/.github/workflows/issue.yml@cdb02625a37717e353b73580c15cb6985add1d87 #main
