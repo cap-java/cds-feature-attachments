@@ -131,14 +131,19 @@ class SingleAttachmentNonDraftTest {
 
     putInlineAttachmentContentOnRoot(selectedRoot.getId());
     serviceHandler.clearEventContext();
+    requestHelper.resetHelper();
     var rootAfterPut = selectStoredRoot();
+
+    var patchUrl = buildRootUrl(rootAfterPut.getId());
+    requestHelper.executePatchWithODataResponseAndAssertStatusOk(
+        patchUrl, "{\"avatar_fileName\": \"test-file.bin\"}");
 
     var url = buildRootUrl(rootAfterPut.getId()) + "/avatar_content";
     var response = requestHelper.executeGet(url);
 
     var contentDisposition = response.getResponse().getHeader("Content-Disposition");
     assertThat(contentDisposition).isNotNull();
-    assertThat(contentDisposition).startsWith("inline");
+    assertThat(contentDisposition).startsWith("attachment");
   }
 
   @Test
