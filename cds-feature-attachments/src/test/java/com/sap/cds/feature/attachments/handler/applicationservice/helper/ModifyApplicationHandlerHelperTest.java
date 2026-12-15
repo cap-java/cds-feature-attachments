@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import com.sap.cds.feature.attachments.generated.cds4j.sap.attachments.Attachments;
 import com.sap.cds.feature.attachments.handler.applicationservice.modifyevents.ModifyAttachmentEvent;
 import com.sap.cds.feature.attachments.handler.applicationservice.modifyevents.ModifyAttachmentEventFactory;
+import com.sap.cds.feature.attachments.handler.applicationservice.readhelper.AttachmentErrorStatuses;
 import com.sap.cds.feature.attachments.handler.common.FieldAccessor;
 import com.sap.cds.feature.attachments.handler.helper.RuntimeHelper;
 import com.sap.cds.ql.cqn.Path;
@@ -373,6 +374,6 @@ class ModifyApplicationHandlerHelperTest {
                     new FieldAccessor.Composition(),
                     true));
 
-    assertThat(exception.getErrorStatus()).isEqualTo(ErrorStatuses.BAD_REQUEST);
+    assertThat(exception.getErrorStatus()).isEqualTo(AttachmentErrorStatuses.NO_SCANNER);
   }
 }

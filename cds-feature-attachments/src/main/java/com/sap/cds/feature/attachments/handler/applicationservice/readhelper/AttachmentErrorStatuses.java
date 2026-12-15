@@ -7,7 +7,7 @@ import com.sap.cds.services.ErrorStatus;
 import com.sap.cds.services.ErrorStatuses;
 
 /** Error statuses for the attachment service. */
-enum AttachmentErrorStatuses implements ErrorStatus {
+public enum AttachmentErrorStatuses implements ErrorStatus {
 
   /** The attachment is not clean. */
   NOT_CLEAN("not_clean", "Attachment is not clean", ErrorStatuses.METHOD_NOT_ALLOWED),
@@ -16,7 +16,13 @@ enum AttachmentErrorStatuses implements ErrorStatus {
   NOT_SCANNED(
       "not_scanned",
       "Attachment is not scanned, try again in a few minutes",
-      ErrorStatuses.METHOD_NOT_ALLOWED);
+      ErrorStatuses.METHOD_NOT_ALLOWED),
+
+  /** Malware scanning is enabled but no scanner service is bound. */
+  NO_SCANNER(
+      "no_scanner",
+      "Malware scanning is enabled but no Malware Scanning service is bound. Please bind the SAP Malware Scanning service against your app.",
+      ErrorStatuses.BAD_REQUEST);
 
   private final String code;
   private final String description;

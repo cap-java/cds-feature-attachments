@@ -9,7 +9,9 @@ import com.sap.cds.CdsDataProcessor.Converter;
 import com.sap.cds.feature.attachments.generated.cds4j.sap.attachments.Attachments;
 import com.sap.cds.feature.attachments.handler.applicationservice.modifyevents.ModifyAttachmentEvent;
 import com.sap.cds.feature.attachments.handler.applicationservice.modifyevents.ModifyAttachmentEventFactory;
+import com.sap.cds.feature.attachments.handler.applicationservice.readhelper.AttachmentErrorStatuses;
 import com.sap.cds.feature.attachments.handler.applicationservice.readhelper.CountingInputStream;
+import com.sap.cds.services.utils.ErrorStatusException;
 import com.sap.cds.feature.attachments.handler.common.ApplicationHandlerHelper;
 import com.sap.cds.feature.attachments.handler.common.FieldAccessor;
 import com.sap.cds.ql.cqn.Path;
@@ -97,9 +99,7 @@ public final class ModifyApplicationHandlerHelper {
       FieldAccessor context,
       boolean scanEnabledButMissing) {
     if (content != null && scanEnabledButMissing) {
-      throw new ServiceException(
-          ErrorStatuses.BAD_REQUEST,
-          "Malware scanning is enabled but no Malware Scanning service is bound. Please bind the SAP Malware Scanning service against your app.");
+      throw new ErrorStatusException(AttachmentErrorStatuses.NO_SCANNER);
     }
     Map<String, Object> keys = ApplicationHandlerHelper.removeDraftKey(path.target().keys());
     ReadonlyDataContextEnhancer.restoreReadonlyFields((CdsData) path.target().values(), context);
