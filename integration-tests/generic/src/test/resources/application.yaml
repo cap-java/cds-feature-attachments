@@ -2,6 +2,8 @@ cds:
   dataSource:
     csv:
       paths: "../db/src/gen/csv"
+  attachments:
+    scan: false
 
 test:
   malware-scan:
@@ -14,6 +16,8 @@ spring:
       on-profile: malware-scan-enabled
 
 cds:
+  attachments:
+    scan: true
   environment:
     local:
       defaultEnvPath: "classpath:xsuaa-env.json"
