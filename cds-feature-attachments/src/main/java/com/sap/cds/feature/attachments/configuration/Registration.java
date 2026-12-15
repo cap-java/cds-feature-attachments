@@ -121,7 +121,10 @@ public class Registration implements CdsRuntimeConfiguration {
     }
 
     // build malware scanner client, could be null if no service binding is available
-    MalwareScanClient scanClient = buildMalwareScanClient(runtime.getEnvironment());
+    CdsEnvironment environment = runtime.getEnvironment();
+    boolean scanEnabled =
+        environment.getProperty("cds.attachments.scan", Boolean.class, Boolean.TRUE);
+    MalwareScanClient scanClient = buildMalwareScanClient(environment);
 
     // determine default max size based on malware scanner binding availability
     String defaultMaxSize =
@@ -130,7 +133,8 @@ public class Registration implements CdsRuntimeConfiguration {
             : ModifyApplicationHandlerHelper.UNLIMITED_SIZE;
 
     AttachmentMalwareScanner malwareScanner =
-        new DefaultAttachmentMalwareScanner(persistenceService, attachmentService, scanClient);
+        new DefaultAttachmentMalwareScanner(
+            persistenceService, attachmentService, scanClient, scanEnabled);
 
     EndTransactionMalwareScanProvider malwareScanEndTransactionListener =
         (attachmentEntity, contentId, fieldAccessor) ->
