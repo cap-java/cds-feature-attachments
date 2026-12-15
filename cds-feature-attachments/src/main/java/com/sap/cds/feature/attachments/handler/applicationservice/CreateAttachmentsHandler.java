@@ -82,7 +82,13 @@ public class CreateAttachmentsHandler implements EventHandler {
       logger.debug(
           "Processing before {} event for entity {}", context.getEvent(), context.getTarget());
       ModifyApplicationHandlerHelper.handleAttachmentForEntities(
-          context.getTarget(), data, new ArrayList<>(), eventFactory, context, defaultMaxSize, scanEnabledButMissing);
+          context.getTarget(),
+          data,
+          new ArrayList<>(),
+          eventFactory,
+          context,
+          defaultMaxSize,
+          scanEnabledButMissing);
     }
   }
 

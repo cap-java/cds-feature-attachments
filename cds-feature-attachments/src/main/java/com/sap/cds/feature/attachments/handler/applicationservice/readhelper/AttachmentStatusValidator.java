@@ -18,8 +18,8 @@ public class AttachmentStatusValidator {
   }
 
   /**
-   * Verifies the status of an attachment. If malware scanning is disabled, the check is skipped
-   * and all attachments can be downloaded regardless of their status.
+   * Verifies the status of an attachment. If malware scanning is disabled, the check is skipped and
+   * all attachments can be downloaded regardless of their status.
    *
    * @param attachmentStatus the status of the attachment to verify
    * @throws AttachmentStatusException if scanning is enabled and the attachment status is not CLEAN

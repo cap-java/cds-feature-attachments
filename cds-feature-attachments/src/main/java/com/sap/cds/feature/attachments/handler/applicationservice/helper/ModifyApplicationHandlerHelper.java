@@ -11,7 +11,6 @@ import com.sap.cds.feature.attachments.handler.applicationservice.modifyevents.M
 import com.sap.cds.feature.attachments.handler.applicationservice.modifyevents.ModifyAttachmentEventFactory;
 import com.sap.cds.feature.attachments.handler.applicationservice.readhelper.AttachmentErrorStatuses;
 import com.sap.cds.feature.attachments.handler.applicationservice.readhelper.CountingInputStream;
-import com.sap.cds.services.utils.ErrorStatusException;
 import com.sap.cds.feature.attachments.handler.common.ApplicationHandlerHelper;
 import com.sap.cds.feature.attachments.handler.common.FieldAccessor;
 import com.sap.cds.ql.cqn.Path;
@@ -21,6 +20,7 @@ import com.sap.cds.reflect.CdsEntity;
 import com.sap.cds.services.ErrorStatuses;
 import com.sap.cds.services.EventContext;
 import com.sap.cds.services.ServiceException;
+import com.sap.cds.services.utils.ErrorStatusException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
