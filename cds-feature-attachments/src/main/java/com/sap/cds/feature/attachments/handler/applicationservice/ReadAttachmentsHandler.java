@@ -153,7 +153,9 @@ public class ReadAttachmentsHandler implements EventHandler {
             currentStatus);
         scanExecutor.scanAsync(path.target().entity(), attachment.getContentId(), attachmentCtx);
       }
-      statusValidator.verifyStatus(attachment.getStatus());
+      if (scannerAvailable) {
+        statusValidator.verifyStatus(attachment.getStatus());
+      }
     }
   }
 
