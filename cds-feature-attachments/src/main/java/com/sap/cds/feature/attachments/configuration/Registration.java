@@ -30,7 +30,6 @@ import com.sap.cds.feature.attachments.service.handler.DefaultAttachmentsService
 import com.sap.cds.feature.attachments.service.handler.DefaultMalwareScannerServiceHandler;
 import com.sap.cds.feature.attachments.service.handler.transaction.EndTransactionMalwareScanProvider;
 import com.sap.cds.feature.attachments.service.handler.transaction.EndTransactionMalwareScanRunner;
-import com.sap.cds.feature.attachments.service.malware.AttachmentMalwareScanner;
 import com.sap.cds.feature.attachments.service.malware.DefaultAttachmentMalwareScanner;
 import com.sap.cds.feature.attachments.service.malware.client.DefaultMalwareScanClient;
 import com.sap.cds.feature.attachments.service.malware.client.MalwareScanClient;
@@ -133,9 +132,11 @@ public class Registration implements CdsRuntimeConfiguration {
             ? ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER
             : ModifyApplicationHandlerHelper.UNLIMITED_SIZE;
 
-    AttachmentMalwareScanner malwareScanner =
-        new DefaultAttachmentMalwareScanner(
-            persistenceService, attachmentService, scanClient, scanEnabled);
+    DefaultAttachmentMalwareScanner malwareScanner =
+        new DefaultAttachmentMalwareScanner(persistenceService, attachmentService, scanClient);
+    if (!scanEnabled) {
+      malwareScanner.setScanEnabled(false);
+    }
 
     EndTransactionMalwareScanProvider malwareScanEndTransactionListener =
         (attachmentEntity, contentId, fieldAccessor) ->
