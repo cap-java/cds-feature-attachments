@@ -11,21 +11,22 @@ import com.sap.cds.feature.attachments.generated.cds4j.sap.attachments.StatusCod
  */
 public class AttachmentStatusValidator {
 
-  private final boolean scannerAvailable;
+  private final boolean scanEnabled;
 
-  public AttachmentStatusValidator(boolean scannerAvailable) {
-    this.scannerAvailable = scannerAvailable;
+  public AttachmentStatusValidator(boolean scanEnabled) {
+    this.scanEnabled = scanEnabled;
   }
 
   /**
-   * Verifies the status of an attachment. If malware scanning is disabled, the check is skipped and
-   * all attachments can be downloaded regardless of their status.
+   * Verifies the status of an attachment. If malware scanning is not active (either disabled via
+   * config or no scanner service is bound), the check is skipped and all attachments can be
+   * downloaded regardless of their status.
    *
    * @param attachmentStatus the status of the attachment to verify
-   * @throws AttachmentStatusException if scanning is enabled and the attachment status is not CLEAN
+   * @throws AttachmentStatusException if scanning is active and the attachment status is not CLEAN
    */
   public void verifyStatus(String attachmentStatus) throws AttachmentStatusException {
-    if (!scannerAvailable) {
+    if (!scanEnabled) {
       return;
     }
     if (!StatusCode.CLEAN.equals(attachmentStatus)) {
