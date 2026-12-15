@@ -94,7 +94,8 @@ class ModifyApplicationHandlerHelperTest {
                     path,
                     attachment.getContent(),
                     ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER,
-                    new FieldAccessor.Composition()));
+                    new FieldAccessor.Composition(),
+                    false));
 
     assertThat(exception.getErrorStatus()).isEqualTo(ExtendedErrorStatuses.CONTENT_TOO_LARGE);
   }
@@ -150,7 +151,8 @@ class ModifyApplicationHandlerHelperTest {
                     path,
                     content,
                     ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER,
-                    new FieldAccessor.Composition()));
+                    new FieldAccessor.Composition(),
+                    false));
 
     assertThat(exception.getErrorStatus()).isEqualTo(ExtendedErrorStatuses.CONTENT_TOO_LARGE);
   }
@@ -183,7 +185,8 @@ class ModifyApplicationHandlerHelperTest {
                 path,
                 content,
                 ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER,
-                new FieldAccessor.Composition()));
+                new FieldAccessor.Composition(),
+                false));
   }
 
   @Test
@@ -216,7 +219,8 @@ class ModifyApplicationHandlerHelperTest {
                     path,
                     content,
                     ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER,
-                    new FieldAccessor.Composition()));
+                    new FieldAccessor.Composition(),
+                    false));
 
     assertThat(exception.getErrorStatus()).isEqualTo(ErrorStatuses.BAD_REQUEST);
   }
@@ -250,7 +254,8 @@ class ModifyApplicationHandlerHelperTest {
                     path,
                     (InputStream) data.get("avatar_content"),
                     ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER,
-                    new FieldAccessor.Inline("avatar")));
+                    new FieldAccessor.Inline("avatar"),
+                    false));
 
     assertThat(exception.getErrorStatus()).isEqualTo(ExtendedErrorStatuses.CONTENT_TOO_LARGE);
   }
@@ -283,7 +288,8 @@ class ModifyApplicationHandlerHelperTest {
                 path,
                 content,
                 ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER,
-                new FieldAccessor.Inline("avatar")));
+                new FieldAccessor.Inline("avatar"),
+                false));
   }
 
   @Test
@@ -330,8 +336,43 @@ class ModifyApplicationHandlerHelperTest {
                     path,
                     content,
                     ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER,
-                    new FieldAccessor.Inline("avatar")));
+                    new FieldAccessor.Inline("avatar"),
+                    false));
 
     assertThat(exception.getErrorStatus()).isEqualTo(ExtendedErrorStatuses.CONTENT_TOO_LARGE);
+  }
+
+  @Test
+  void uploadRejectedIfScanEnabledButNoScannerBound() {
+    String attachmentEntityName = "unit.test.TestService.EventItems.sizeLimitedAttachments";
+    CdsEntity entity = runtime.getCdsModel().findEntity(attachmentEntityName).orElseThrow();
+
+    var attachment = Attachments.create();
+    attachment.setId(UUID.randomUUID().toString());
+    var content = mock(InputStream.class);
+    attachment.setContent(content);
+
+    when(target.entity()).thenReturn(entity);
+    when(target.values()).thenReturn(attachment);
+    when(target.keys()).thenReturn(Map.of(Attachments.ID, attachment.getId()));
+    when(parameterInfo.getHeader("Content-Length")).thenReturn(null);
+
+    var existingAttachments = List.<Attachments>of();
+
+    var exception =
+        assertThrows(
+            ServiceException.class,
+            () ->
+                ModifyApplicationHandlerHelper.handleAttachmentForEntity(
+                    existingAttachments,
+                    eventFactory,
+                    eventContext,
+                    path,
+                    content,
+                    ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER,
+                    new FieldAccessor.Composition(),
+                    true));
+
+    assertThat(exception.getErrorStatus()).isEqualTo(ErrorStatuses.BAD_REQUEST);
   }
 }

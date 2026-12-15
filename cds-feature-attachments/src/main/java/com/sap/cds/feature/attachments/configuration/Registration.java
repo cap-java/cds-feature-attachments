@@ -125,6 +125,7 @@ public class Registration implements CdsRuntimeConfiguration {
     boolean scanEnabled =
         environment.getProperty("cds.attachments.scan", Boolean.class, Boolean.TRUE);
     MalwareScanClient scanClient = buildMalwareScanClient(environment);
+    boolean scanEnabledButMissing = scanEnabled && scanClient == null;
 
     // determine default max size based on malware scanner binding availability
     String defaultMaxSize =
@@ -162,10 +163,16 @@ public class Registration implements CdsRuntimeConfiguration {
         serviceCatalog.getServices(ApplicationService.class).findFirst().isPresent();
     if (hasApplicationServices) {
       configurer.eventHandler(
-          new CreateAttachmentsHandler(eventFactory, storage, defaultMaxSize, runtime));
+          new CreateAttachmentsHandler(
+              eventFactory, storage, defaultMaxSize, runtime, scanEnabledButMissing));
       configurer.eventHandler(
           new UpdateAttachmentsHandler(
-              eventFactory, attachmentsReader, outboxedAttachmentService, storage, defaultMaxSize));
+              eventFactory,
+              attachmentsReader,
+              outboxedAttachmentService,
+              storage,
+              defaultMaxSize,
+              scanEnabledButMissing));
       configurer.eventHandler(new DeleteAttachmentsHandler(attachmentsReader, deleteEvent));
       EndTransactionMalwareScanRunner scanRunner =
           new EndTransactionMalwareScanRunner(
@@ -188,7 +195,8 @@ public class Registration implements CdsRuntimeConfiguration {
         serviceCatalog.getServices(DraftService.class).findFirst().isPresent();
     if (hasDraftServices) {
       configurer.eventHandler(
-          new DraftPatchAttachmentsHandler(persistenceService, eventFactory, defaultMaxSize));
+          new DraftPatchAttachmentsHandler(
+              persistenceService, eventFactory, defaultMaxSize, scanEnabledButMissing));
       configurer.eventHandler(new DraftCancelAttachmentsHandler(attachmentsReader, deleteEvent));
       configurer.eventHandler(new DraftActiveAttachmentsHandler(storage));
     } else {

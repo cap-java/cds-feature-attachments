@@ -41,6 +41,7 @@ public final class ModifyApplicationHandlerHelper {
    * @param eventFactory the {@link ModifyAttachmentEventFactory} to create the corresponding event
    * @param eventContext the current {@link EventContext}
    * @param defaultMaxSize the default max size to use when no annotation is present
+   * @param scanEnabledButMissing {@code true} if scanning is configured but no scanner is bound
    */
   public static void handleAttachmentForEntities(
       CdsEntity entity,
@@ -48,7 +49,8 @@ public final class ModifyApplicationHandlerHelper {
       List<Attachments> existingAttachments,
       ModifyAttachmentEventFactory eventFactory,
       EventContext eventContext,
-      String defaultMaxSize) {
+      String defaultMaxSize,
+      boolean scanEnabledButMissing) {
     // Condense existing attachments to get a flat list for matching
     List<Attachments> condensedExistingAttachments =
         ApplicationHandlerHelper.condenseAttachments(existingAttachments, entity);
@@ -63,7 +65,8 @@ public final class ModifyApplicationHandlerHelper {
               path,
               (InputStream) value,
               defaultMaxSize,
-              context);
+              context,
+              scanEnabledButMissing);
         };
 
     CdsDataProcessor.create()
@@ -81,6 +84,7 @@ public final class ModifyApplicationHandlerHelper {
    * @param content the content of the attachment
    * @param defaultMaxSize the default max size to use when no annotation is present
    * @param context the attachment context describing how to address this attachment's fields
+   * @param scanEnabledButMissing {@code true} if scanning is configured but no scanner is bound
    * @return the processed content as an {@link InputStream}
    */
   public static InputStream handleAttachmentForEntity(
@@ -90,7 +94,13 @@ public final class ModifyApplicationHandlerHelper {
       Path path,
       InputStream content,
       String defaultMaxSize,
-      FieldAccessor context) {
+      FieldAccessor context,
+      boolean scanEnabledButMissing) {
+    if (content != null && scanEnabledButMissing) {
+      throw new ServiceException(
+          ErrorStatuses.BAD_REQUEST,
+          "Malware scanning is enabled but no Malware Scanning service is bound. Please bind the SAP Malware Scanning service against your app.");
+    }
     Map<String, Object> keys = ApplicationHandlerHelper.removeDraftKey(path.target().keys());
     ReadonlyDataContextEnhancer.restoreReadonlyFields((CdsData) path.target().values(), context);
     Attachments attachment = getExistingAttachment(keys, existingAttachments, context);

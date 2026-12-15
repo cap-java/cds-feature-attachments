@@ -49,14 +49,17 @@ public class DraftPatchAttachmentsHandler implements EventHandler {
   private final PersistenceService persistence;
   private final ModifyAttachmentEventFactory eventFactory;
   private final String defaultMaxSize;
+  private final boolean scanEnabledButMissing;
 
   public DraftPatchAttachmentsHandler(
       PersistenceService persistence,
       ModifyAttachmentEventFactory eventFactory,
-      String defaultMaxSize) {
+      String defaultMaxSize,
+      boolean scanEnabledButMissing) {
     this.persistence = persistence;
     this.eventFactory = eventFactory;
     this.defaultMaxSize = defaultMaxSize;
+    this.scanEnabledButMissing = scanEnabledButMissing;
   }
 
   @Before
@@ -101,7 +104,8 @@ public class DraftPatchAttachmentsHandler implements EventHandler {
               path,
               (InputStream) value,
               defaultMaxSize,
-              attachmentCtx);
+              attachmentCtx,
+              scanEnabledButMissing);
         };
 
     CdsDataProcessor.create()
