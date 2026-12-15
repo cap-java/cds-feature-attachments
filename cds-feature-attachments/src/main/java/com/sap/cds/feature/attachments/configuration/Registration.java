@@ -180,11 +180,11 @@ public class Registration implements CdsRuntimeConfiguration {
       configurer.eventHandler(
           new ReadAttachmentsHandler(
               attachmentService,
-              new AttachmentStatusValidator(scanClient != null),
+              new AttachmentStatusValidator(scanEnabled),
               scanRunner,
               persistenceService,
               cascader,
-              scanClient != null));
+              scanEnabled));
     } else {
       logger.debug(
           "No application service is available. Application service event handlers will not be registered.");
