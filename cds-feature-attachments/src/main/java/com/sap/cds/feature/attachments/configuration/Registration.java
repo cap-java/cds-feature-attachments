@@ -169,7 +169,7 @@ public class Registration implements CdsRuntimeConfiguration {
       configurer.eventHandler(
           new ReadAttachmentsHandler(
               attachmentService,
-              new AttachmentStatusValidator(),
+              new AttachmentStatusValidator(scanClient != null),
               scanRunner,
               persistenceService,
               cascader,
@@ -197,9 +197,16 @@ public class Registration implements CdsRuntimeConfiguration {
    *
    * @param environment the {@link CdsEnvironment environment} to retrieve the service binding from
    * @return the {@link MalwareScanClient malware scanner client} or {@code null} if no service
-   *     binding is available
+   *     binding is available or scanning is disabled via {@code cds.attachments.scan=false}
    */
   private static MalwareScanClient buildMalwareScanClient(CdsEnvironment environment) {
+    boolean scanEnabled =
+        environment.getProperty("cds.attachments.scan", Boolean.class, Boolean.TRUE);
+    if (!scanEnabled) {
+      logger.info("Malware scanning is disabled via 'cds.attachments.scan=false'.");
+      return null;
+    }
+
     // retrieve the service binding for the malware scanner service
     Optional<ServiceBinding> bindingOpt =
         environment

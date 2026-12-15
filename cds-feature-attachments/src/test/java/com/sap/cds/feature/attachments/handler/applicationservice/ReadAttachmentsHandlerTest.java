@@ -456,11 +456,11 @@ class ReadAttachmentsHandlerTest {
   }
 
   @Test
-  void scannerNotAvailable_unscannedAttachmentStillFailsValidation() {
+  void scannerNotAvailable_unscannedAttachmentCanBeDownloaded() {
     var handlerWithoutScanner =
         new ReadAttachmentsHandler(
             attachmentService,
-            attachmentStatusValidator,
+            new AttachmentStatusValidator(false),
             asyncMalwareScanExecutor,
             persistenceService,
             new AssociationCascader(),
@@ -470,14 +470,9 @@ class ReadAttachmentsHandlerTest {
     attachment.setContentId("some ID");
     attachment.setContent(mock(InputStream.class));
     attachment.setStatus(StatusCode.UNSCANNED);
-    doThrow(AttachmentStatusException.class)
-        .when(attachmentStatusValidator)
-        .verifyStatus(StatusCode.UNSCANNED);
 
     List<CdsData> attachments = List.of(attachment);
-    assertThrows(
-        AttachmentStatusException.class,
-        () -> handlerWithoutScanner.processAfter(readEventContext, attachments));
+    assertDoesNotThrow(() -> handlerWithoutScanner.processAfter(readEventContext, attachments));
 
     verifyNoInteractions(asyncMalwareScanExecutor);
     verifyNoInteractions(persistenceService);

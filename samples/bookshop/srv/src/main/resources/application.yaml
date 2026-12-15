@@ -8,6 +8,8 @@ spring:
     init:
       platform: h2
 cds:
+  attachments:
+    scan: true
   security:
     mock:
       users:
