@@ -24,7 +24,7 @@ public class AttachmentStatusValidator {
    * @param attachmentStatus the status of the attachment to verify
    * @throws AttachmentStatusException if scanning is active and the attachment status is not CLEAN
    */
-  public void verifyStatus(String attachmentStatus) throws AttachmentStatusException {
+  public void rejectIfNotClean(String attachmentStatus) throws AttachmentStatusException {
     if (!scanEnabled) {
       return;
     }
