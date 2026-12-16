@@ -134,9 +134,7 @@ public class Registration implements CdsRuntimeConfiguration {
 
     DefaultAttachmentMalwareScanner malwareScanner =
         new DefaultAttachmentMalwareScanner(persistenceService, attachmentService, scanClient);
-    if (!scanEnabled) {
-      malwareScanner.setScanEnabled(false);
-    }
+    malwareScanner.setScanEnabled(scanEnabled);
 
     EndTransactionMalwareScanProvider malwareScanEndTransactionListener =
         (attachmentEntity, contentId, fieldAccessor) ->
