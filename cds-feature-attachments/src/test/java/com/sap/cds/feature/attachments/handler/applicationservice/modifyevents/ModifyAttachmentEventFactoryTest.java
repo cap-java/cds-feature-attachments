@@ -4,9 +4,12 @@
 package com.sap.cds.feature.attachments.handler.applicationservice.modifyevents;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 
 import com.sap.cds.feature.attachments.generated.cds4j.sap.attachments.Attachments;
+import com.sap.cds.feature.attachments.handler.applicationservice.readhelper.AttachmentErrorStatuses;
+import com.sap.cds.services.ServiceException;
 import java.io.InputStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,7 +35,7 @@ class ModifyAttachmentEventFactoryTest {
 
     cut =
         new ModifyAttachmentEventFactory(
-            createEvent, updateEvent, deleteContentEvent, doNothingEvent);
+            createEvent, updateEvent, deleteContentEvent, doNothingEvent, false);
   }
 
   @Test
@@ -152,5 +155,19 @@ class ModifyAttachmentEventFactoryTest {
     var event = cut.getEvent(mock(InputStream.class), "someValue", data);
 
     assertThat(event).isEqualTo(updateEvent);
+  }
+
+  @Test
+  void uploadRejectedIfScanEnabledButNoScannerBound() {
+    cut =
+        new ModifyAttachmentEventFactory(
+            createEvent, updateEvent, deleteContentEvent, doNothingEvent, true);
+
+    var exception =
+        assertThrows(
+            ServiceException.class,
+            () -> cut.getEvent(mock(InputStream.class), null, Attachments.create()));
+
+    assertThat(exception.getErrorStatus()).isEqualTo(AttachmentErrorStatuses.NO_SCANNER);
   }
 }

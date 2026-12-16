@@ -43,19 +43,16 @@ public class CreateAttachmentsHandler implements EventHandler {
   private final ThreadDataStorageReader storageReader;
   private final String defaultMaxSize;
   private final CdsRuntime cdsRuntime;
-  private final boolean scanEnabledButMissing;
 
   public CreateAttachmentsHandler(
       ModifyAttachmentEventFactory eventFactory,
       ThreadDataStorageReader storageReader,
       String defaultMaxSize,
-      CdsRuntime cdsRuntime,
-      boolean scanEnabledButMissing) {
+      CdsRuntime cdsRuntime) {
     this.eventFactory = eventFactory;
     this.storageReader = storageReader;
     this.defaultMaxSize = defaultMaxSize;
     this.cdsRuntime = cdsRuntime;
-    this.scanEnabledButMissing = scanEnabledButMissing;
   }
 
   @Before
@@ -82,13 +79,7 @@ public class CreateAttachmentsHandler implements EventHandler {
       logger.debug(
           "Processing before {} event for entity {}", context.getEvent(), context.getTarget());
       ModifyApplicationHandlerHelper.handleAttachmentForEntities(
-          context.getTarget(),
-          data,
-          new ArrayList<>(),
-          eventFactory,
-          context,
-          defaultMaxSize,
-          scanEnabledButMissing);
+          context.getTarget(), data, new ArrayList<>(), eventFactory, context, defaultMaxSize);
     }
   }
 

@@ -5,7 +5,9 @@ package com.sap.cds.feature.attachments.handler.applicationservice.modifyevents;
 
 import com.sap.cds.CdsData;
 import com.sap.cds.feature.attachments.generated.cds4j.sap.attachments.Attachments;
+import com.sap.cds.feature.attachments.handler.applicationservice.readhelper.AttachmentErrorStatuses;
 import com.sap.cds.feature.attachments.service.AttachmentService;
+import com.sap.cds.services.utils.ErrorStatusException;
 import java.io.InputStream;
 import java.util.Objects;
 import java.util.Optional;
@@ -29,16 +31,19 @@ public class ModifyAttachmentEventFactory {
   private final UpdateAttachmentEvent updateEvent;
   private final MarkAsDeletedAttachmentEvent deleteEvent;
   private final DoNothingAttachmentEvent doNothingEvent;
+  private final boolean scanEnabledButMissing;
 
   public ModifyAttachmentEventFactory(
       CreateAttachmentEvent createEvent,
       UpdateAttachmentEvent updateEvent,
       MarkAsDeletedAttachmentEvent deleteEvent,
-      DoNothingAttachmentEvent doNothingEvent) {
+      DoNothingAttachmentEvent doNothingEvent,
+      boolean scanEnabledButMissing) {
     this.createEvent = createEvent;
     this.updateEvent = updateEvent;
     this.deleteEvent = deleteEvent;
     this.doNothingEvent = doNothingEvent;
+    this.scanEnabledButMissing = scanEnabledButMissing;
   }
 
   /**
@@ -51,6 +56,9 @@ public class ModifyAttachmentEventFactory {
    */
   public ModifyAttachmentEvent getEvent(
       InputStream content, String contentId, Attachments attachment) {
+    if (content != null && scanEnabledButMissing) {
+      throw new ErrorStatusException(AttachmentErrorStatuses.NO_SCANNER);
+    }
     Optional<ModifyAttachmentEvent> event =
         contentId != null
             ? handleExistingContentId(content, contentId, attachment.getContentId())

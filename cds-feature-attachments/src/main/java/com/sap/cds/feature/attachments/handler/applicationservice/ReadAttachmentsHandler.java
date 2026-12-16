@@ -73,7 +73,7 @@ public class ReadAttachmentsHandler implements EventHandler {
   private final AsyncMalwareScanExecutor scanExecutor;
   private final PersistenceService persistenceService;
   private final AssociationCascader cascader;
-  private final boolean scannerAvailable;
+  private final boolean scanEnabled;
 
   public ReadAttachmentsHandler(
       AttachmentService attachmentService,
@@ -81,13 +81,13 @@ public class ReadAttachmentsHandler implements EventHandler {
       AsyncMalwareScanExecutor scanExecutor,
       PersistenceService persistenceService,
       AssociationCascader cascader,
-      boolean scannerAvailable) {
+      boolean scanEnabled) {
     this.attachmentService = attachmentService;
     this.statusValidator = statusValidator;
     this.scanExecutor = scanExecutor;
     this.persistenceService = persistenceService;
     this.cascader = cascader;
-    this.scannerAvailable = scannerAvailable;
+    this.scanEnabled = scanEnabled;
   }
 
   @Before
@@ -143,7 +143,7 @@ public class ReadAttachmentsHandler implements EventHandler {
           "In verify status for content id {} and status {}",
           attachment.getContentId(),
           currentStatus);
-      if (scannerAvailable && needsScan(currentStatus, attachment.getScannedAt())) {
+      if (scanEnabled && needsScan(currentStatus, attachment.getScannedAt())) {
         if (StatusCode.CLEAN.equals(currentStatus)) {
           transitionToScanning(path.target().entity(), attachment, attachmentCtx);
         }
@@ -153,7 +153,7 @@ public class ReadAttachmentsHandler implements EventHandler {
             currentStatus);
         scanExecutor.scanAsync(path.target().entity(), attachment.getContentId(), attachmentCtx);
       }
-      if (scannerAvailable) {
+      if (scanEnabled) {
         statusValidator.verifyStatus(attachment.getStatus());
       }
     }

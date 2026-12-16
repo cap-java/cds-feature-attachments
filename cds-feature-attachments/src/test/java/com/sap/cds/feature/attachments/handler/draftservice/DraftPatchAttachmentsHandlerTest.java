@@ -70,10 +70,7 @@ class DraftPatchAttachmentsHandlerTest {
     eventFactory = mock(ModifyAttachmentEventFactory.class);
     cut =
         new DraftPatchAttachmentsHandler(
-            persistence,
-            eventFactory,
-            ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER,
-            false);
+            persistence, eventFactory, ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER);
     eventContext = mock(DraftPatchEventContext.class);
     event = mock(ModifyAttachmentEvent.class);
     when(eventFactory.getEvent(any(), any(), any())).thenReturn(event);

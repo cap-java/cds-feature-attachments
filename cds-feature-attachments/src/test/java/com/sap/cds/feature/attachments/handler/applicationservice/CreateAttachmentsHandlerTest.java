@@ -78,8 +78,7 @@ class CreateAttachmentsHandlerTest {
             eventFactory,
             storageReader,
             ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER,
-            runtime,
-            false);
+            runtime);
 
     createContext = mock(CdsCreateEventContext.class);
     event = mock(ModifyAttachmentEvent.class);
@@ -364,7 +363,7 @@ class CreateAttachmentsHandlerTest {
           .when(() -> AttachmentValidationHelper.validateMediaAttachments(entity, data, runtime))
           .thenAnswer(invocation -> null);
       // when
-      new CreateAttachmentsHandler(eventFactory, storageReader, "400MB", runtime, false)
+      new CreateAttachmentsHandler(eventFactory, storageReader, "400MB", runtime)
           .processBeforeForMetadata(context, data);
       // then
       helper.verify(

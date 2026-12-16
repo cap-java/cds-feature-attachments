@@ -85,8 +85,7 @@ class UpdateAttachmentsHandlerTest {
             attachmentsReader,
             attachmentService,
             storageReader,
-            ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER,
-            false);
+            ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER);
 
     event = mock(ModifyAttachmentEvent.class);
     updateContext = mock(CdsUpdateEventContext.class);

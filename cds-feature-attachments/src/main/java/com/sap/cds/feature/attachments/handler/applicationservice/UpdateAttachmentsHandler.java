@@ -44,21 +44,18 @@ public class UpdateAttachmentsHandler implements EventHandler {
   private final AttachmentService attachmentService;
   private final ThreadDataStorageReader storageReader;
   private final String defaultMaxSize;
-  private final boolean scanEnabledButMissing;
 
   public UpdateAttachmentsHandler(
       ModifyAttachmentEventFactory eventFactory,
       AttachmentsReader attachmentsReader,
       AttachmentService attachmentService,
       ThreadDataStorageReader storageReader,
-      String defaultMaxSize,
-      boolean scanEnabledButMissing) {
+      String defaultMaxSize) {
     this.eventFactory = eventFactory;
     this.attachmentsReader = attachmentsReader;
     this.attachmentService = attachmentService;
     this.storageReader = storageReader;
     this.defaultMaxSize = defaultMaxSize;
-    this.scanEnabledButMissing = scanEnabledButMissing;
   }
 
   @Before
@@ -88,7 +85,7 @@ public class UpdateAttachmentsHandler implements EventHandler {
           attachmentsReader.readAttachments(context.getModel(), target, select);
 
       ModifyApplicationHandlerHelper.handleAttachmentForEntities(
-          target, data, attachments, eventFactory, context, defaultMaxSize, scanEnabledButMissing);
+          target, data, attachments, eventFactory, context, defaultMaxSize);
 
       if (!associationsAreUnchanged) {
         deleteRemovedAttachments(attachments, data, target, context.getUserInfo());

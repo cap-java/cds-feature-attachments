@@ -9,7 +9,6 @@ import com.sap.cds.CdsDataProcessor.Converter;
 import com.sap.cds.feature.attachments.generated.cds4j.sap.attachments.Attachments;
 import com.sap.cds.feature.attachments.handler.applicationservice.modifyevents.ModifyAttachmentEvent;
 import com.sap.cds.feature.attachments.handler.applicationservice.modifyevents.ModifyAttachmentEventFactory;
-import com.sap.cds.feature.attachments.handler.applicationservice.readhelper.AttachmentErrorStatuses;
 import com.sap.cds.feature.attachments.handler.applicationservice.readhelper.CountingInputStream;
 import com.sap.cds.feature.attachments.handler.common.ApplicationHandlerHelper;
 import com.sap.cds.feature.attachments.handler.common.FieldAccessor;
@@ -20,7 +19,6 @@ import com.sap.cds.reflect.CdsEntity;
 import com.sap.cds.services.ErrorStatuses;
 import com.sap.cds.services.EventContext;
 import com.sap.cds.services.ServiceException;
-import com.sap.cds.services.utils.ErrorStatusException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
@@ -43,7 +41,6 @@ public final class ModifyApplicationHandlerHelper {
    * @param eventFactory the {@link ModifyAttachmentEventFactory} to create the corresponding event
    * @param eventContext the current {@link EventContext}
    * @param defaultMaxSize the default max size to use when no annotation is present
-   * @param scanEnabledButMissing {@code true} if scanning is configured but no scanner is bound
    */
   public static void handleAttachmentForEntities(
       CdsEntity entity,
@@ -51,8 +48,7 @@ public final class ModifyApplicationHandlerHelper {
       List<Attachments> existingAttachments,
       ModifyAttachmentEventFactory eventFactory,
       EventContext eventContext,
-      String defaultMaxSize,
-      boolean scanEnabledButMissing) {
+      String defaultMaxSize) {
     // Condense existing attachments to get a flat list for matching
     List<Attachments> condensedExistingAttachments =
         ApplicationHandlerHelper.condenseAttachments(existingAttachments, entity);
@@ -67,8 +63,7 @@ public final class ModifyApplicationHandlerHelper {
               path,
               (InputStream) value,
               defaultMaxSize,
-              context,
-              scanEnabledButMissing);
+              context);
         };
 
     CdsDataProcessor.create()
@@ -86,7 +81,6 @@ public final class ModifyApplicationHandlerHelper {
    * @param content the content of the attachment
    * @param defaultMaxSize the default max size to use when no annotation is present
    * @param context the attachment context describing how to address this attachment's fields
-   * @param scanEnabledButMissing {@code true} if scanning is configured but no scanner is bound
    * @return the processed content as an {@link InputStream}
    */
   public static InputStream handleAttachmentForEntity(
@@ -96,11 +90,7 @@ public final class ModifyApplicationHandlerHelper {
       Path path,
       InputStream content,
       String defaultMaxSize,
-      FieldAccessor context,
-      boolean scanEnabledButMissing) {
-    if (content != null && scanEnabledButMissing) {
-      throw new ErrorStatusException(AttachmentErrorStatuses.NO_SCANNER);
-    }
+      FieldAccessor context) {
     Map<String, Object> keys = ApplicationHandlerHelper.removeDraftKey(path.target().keys());
     ReadonlyDataContextEnhancer.restoreReadonlyFields((CdsData) path.target().values(), context);
     Attachments attachment = getExistingAttachment(keys, existingAttachments, context);

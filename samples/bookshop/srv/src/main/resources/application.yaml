@@ -9,7 +9,7 @@ spring:
       platform: h2
 cds:
   attachments:
-    scan: true
+    scan: false
   security:
     mock:
       users:

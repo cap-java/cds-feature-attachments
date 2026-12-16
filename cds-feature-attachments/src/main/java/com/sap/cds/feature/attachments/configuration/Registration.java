@@ -151,7 +151,8 @@ public class Registration implements CdsRuntimeConfiguration {
     MarkAsDeletedAttachmentEvent deleteEvent =
         new MarkAsDeletedAttachmentEvent(outboxedAttachmentService);
     ModifyAttachmentEventFactory eventFactory =
-        buildAttachmentEventFactory(attachmentService, deleteEvent, outboxedAttachmentService);
+        buildAttachmentEventFactory(
+            attachmentService, deleteEvent, outboxedAttachmentService, scanEnabledButMissing);
     AssociationCascader cascader = new AssociationCascader();
     AttachmentsReader attachmentsReader = new AttachmentsReader(cascader, persistenceService);
     ThreadLocalDataStorage storage = new ThreadLocalDataStorage();
@@ -162,16 +163,10 @@ public class Registration implements CdsRuntimeConfiguration {
         serviceCatalog.getServices(ApplicationService.class).findFirst().isPresent();
     if (hasApplicationServices) {
       configurer.eventHandler(
-          new CreateAttachmentsHandler(
-              eventFactory, storage, defaultMaxSize, runtime, scanEnabledButMissing));
+          new CreateAttachmentsHandler(eventFactory, storage, defaultMaxSize, runtime));
       configurer.eventHandler(
           new UpdateAttachmentsHandler(
-              eventFactory,
-              attachmentsReader,
-              outboxedAttachmentService,
-              storage,
-              defaultMaxSize,
-              scanEnabledButMissing));
+              eventFactory, attachmentsReader, outboxedAttachmentService, storage, defaultMaxSize));
       configurer.eventHandler(new DeleteAttachmentsHandler(attachmentsReader, deleteEvent));
       EndTransactionMalwareScanRunner scanRunner =
           new EndTransactionMalwareScanRunner(
@@ -194,8 +189,7 @@ public class Registration implements CdsRuntimeConfiguration {
         serviceCatalog.getServices(DraftService.class).findFirst().isPresent();
     if (hasDraftServices) {
       configurer.eventHandler(
-          new DraftPatchAttachmentsHandler(
-              persistenceService, eventFactory, defaultMaxSize, scanEnabledButMissing));
+          new DraftPatchAttachmentsHandler(persistenceService, eventFactory, defaultMaxSize));
       configurer.eventHandler(new DraftCancelAttachmentsHandler(attachmentsReader, deleteEvent));
       configurer.eventHandler(new DraftActiveAttachmentsHandler(storage));
     } else {
@@ -250,7 +244,8 @@ public class Registration implements CdsRuntimeConfiguration {
   private static ModifyAttachmentEventFactory buildAttachmentEventFactory(
       AttachmentService attachmentService,
       MarkAsDeletedAttachmentEvent deleteEvent,
-      AttachmentService outboxedAttachmentService) {
+      AttachmentService outboxedAttachmentService,
+      boolean scanEnabledButMissing) {
     ListenerProvider listenerProvider =
         (contentId, cdsRuntime) ->
             new CreationChangeSetListener(contentId, cdsRuntime, outboxedAttachmentService);
@@ -258,7 +253,8 @@ public class Registration implements CdsRuntimeConfiguration {
         new CreateAttachmentEvent(attachmentService, listenerProvider);
     UpdateAttachmentEvent updateEvent = new UpdateAttachmentEvent(createEvent, deleteEvent);
     DoNothingAttachmentEvent doNothingEvent = new DoNothingAttachmentEvent();
-    return new ModifyAttachmentEventFactory(createEvent, updateEvent, deleteEvent, doNothingEvent);
+    return new ModifyAttachmentEventFactory(
+        createEvent, updateEvent, deleteEvent, doNothingEvent, scanEnabledButMissing);
   }
 
   private static ConnectionPool getConnectionPool(CdsEnvironment env) {
