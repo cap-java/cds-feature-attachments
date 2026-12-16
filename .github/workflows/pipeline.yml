@@ -112,7 +112,7 @@ jobs:
           auth-method: basic
 
       - name: SonarQube Scan
-        uses: cap-java/.github/actions/scan-with-sonar@b5eb1ad6341e9fd1d681c42f3b36c4b750a7dac2 #main
+        uses: cap-java/.github/actions/scan-with-sonar@cdb02625a37717e353b73580c15cb6985add1d87 #main
         with:
           java-version: 21
           maven-version: ${{ env.MAVEN_VERSION }}
@@ -141,7 +141,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
 
       - name: CodeQL Analysis
-        uses: cap-java/.github/actions/scan-with-codeql@b5eb1ad6341e9fd1d681c42f3b36c4b750a7dac2 #main
+        uses: cap-java/.github/actions/scan-with-codeql@cdb02625a37717e353b73580c15cb6985add1d87 #main
         with:
           java-version: 21
           maven-version: ${{ env.MAVEN_VERSION }}
