@@ -22,7 +22,7 @@ public enum AttachmentErrorStatuses implements ErrorStatus {
   NO_SCANNER(
       "no_scanner",
       "Malware scanning is enabled but no Malware Scanning service is bound. Please bind the SAP Malware Scanning service against your app.",
-      ErrorStatuses.BAD_REQUEST);
+      ErrorStatuses.SERVER_ERROR);
 
   private final String code;
   private final String description;
