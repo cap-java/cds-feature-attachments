@@ -8,7 +8,7 @@ The attachment service has the following events. This document describes how the
 - `CREATE`
 - `MARK AS DELETED`
 - `READ`
-- `RESTORE DELETED`
+- `RESTORE ATTACHMENT`
 
 The following chapters describe the processes for user events and how they map to the attachment service events.
 
@@ -351,7 +351,7 @@ The handlers are called twice so that the logic runs at a late point in time, af
 
 ## Restore Deleted Content
 
-The attachment service defines a `RESTORE_DELETED` event and exposes an endpoint that accepts
+The attachment service defines a `RESTORE_ATTACHMENT` event and exposes an endpoint that accepts
 a timestamp as input. The intent is that every content marked as deleted after the given timestamp
 would be restored.
 
@@ -404,17 +404,22 @@ All possible status values are:
 
 For the default attachment service implementation using database storage, the malware scanner is
 called during the create event.
-The malware scanner is an outboxed service, so scanning is triggered but executed asynchronously after the
-current transaction is closed.
+The `DefaultAttachmentsServiceHandler` registers a `ChangeSetListener` on the current transaction.
+After the transaction commits, the listener fires and starts the scan asynchronously on a separate
+thread via `CompletableFuture`. This means the scan does not block the HTTP response, but it is
+not durable — if the server crashes after the transaction commits but before scanning completes,
+the scan is lost.
 
-The service reads the attachment entity and, using the content ID, retrieves the content via the attachment service.
-After that, the external malware scanner is called and the status of the content is updated.
+The service reads the attachment entity and, using the content ID, retrieves the content via the
+attachment service. After that, the external malware scanner is called and the status of the
+content is updated.
 
 ```mermaid
 sequenceDiagram
     participant H as Handler
     participant AS as Attachment Service
     participant ASH as Attachment Service<br/>Handler
+    participant CSL as ChangeSetListener
     participant MS as Malware Scanner
     participant EMS as External Malware<br/>Scan Service
     participant PS as Persistence Service
@@ -425,21 +430,20 @@ sequenceDiagram
 
     H->>AS: Create
     AS->>ASH: Create
-    ASH->>MS: Register Scanning
-    MS-->>ASH: return
-    ASH-->>AS: return documentId,<br/>status UNSCANNED
+    ASH-->>AS: return documentId,<br/>status SCANNING
     AS-->>H: return
+    H->>CSL: Register ChangeSetListener
 
     DB-->>-H: transaction closed
 
-    H->>MS: Scan
+    note over CSL: afterClose(completed=true) fires
+    CSL->>MS: scanAsync (CompletableFuture)
     MS->>PS: Read Attachment Entity
     PS-->>MS: return
     MS->>EMS: Scan
     EMS-->>MS: return
     MS->>PS: Update attachment entity status
     PS-->>MS: return
-    MS-->>H: return
 ```
 
 If there is no external scanner available, the status will be set to `Clean` (since there is no scanner to detect issues).
