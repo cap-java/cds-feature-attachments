@@ -98,6 +98,6 @@ annotate sap.attachments.Attachments with
 annotate sap.attachments.Attachment with {
     content @(
         Core.ContentDisposition.Filename: (fileName),
-        Core.ContentDisposition.Type    : 'inline',
+        Core.ContentDisposition.Type    : 'attachment',
     );
 }
