@@ -290,7 +290,7 @@ annotate Books.attachments with {
 
 ### Content Disposition
 
-The `Content-Disposition` header controls whether a browser **downloads** a file or **renders it inline** in the page.
+The `Content-Disposition` header controls whether a browser **downloads** a file or **renders it inline** as a web page.
 
 Both `Attachments` (composition-based) and `Attachment` (single-file) serve content with `Content-Disposition: attachment` by default. Browsers therefore trigger a file download instead of rendering the content. This is the safe default: it prevents stored XSS attacks via user-uploaded HTML or SVG payloads.
 
