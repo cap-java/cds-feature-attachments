@@ -24,4 +24,13 @@ class AttachmentErrorStatusesTest {
         .isEqualTo("Attachment is not scanned, try again in a few minutes");
     assertThat(AttachmentErrorStatuses.NOT_SCANNED.getHttpStatus()).isEqualTo(405);
   }
+
+  @Test
+  void noScannerCodeHasCorrectProperties() {
+    assertThat(AttachmentErrorStatuses.NO_SCANNER.getCodeString()).isEqualTo("no_scanner");
+    assertThat(AttachmentErrorStatuses.NO_SCANNER.getDescription())
+        .isEqualTo(
+            "Malware scanning is enabled but no Malware Scanning service is bound. Please bind the SAP Malware Scanning service against your app.");
+    assertThat(AttachmentErrorStatuses.NO_SCANNER.getHttpStatus()).isEqualTo(500);
+  }
 }

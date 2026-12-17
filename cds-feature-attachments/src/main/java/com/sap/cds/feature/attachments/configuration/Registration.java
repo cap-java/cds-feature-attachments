@@ -30,7 +30,6 @@ import com.sap.cds.feature.attachments.service.handler.DefaultAttachmentsService
 import com.sap.cds.feature.attachments.service.handler.DefaultMalwareScannerServiceHandler;
 import com.sap.cds.feature.attachments.service.handler.transaction.EndTransactionMalwareScanProvider;
 import com.sap.cds.feature.attachments.service.handler.transaction.EndTransactionMalwareScanRunner;
-import com.sap.cds.feature.attachments.service.malware.AttachmentMalwareScanner;
 import com.sap.cds.feature.attachments.service.malware.DefaultAttachmentMalwareScanner;
 import com.sap.cds.feature.attachments.service.malware.client.DefaultMalwareScanClient;
 import com.sap.cds.feature.attachments.service.malware.client.MalwareScanClient;
@@ -121,7 +120,11 @@ public class Registration implements CdsRuntimeConfiguration {
     }
 
     // build malware scanner client, could be null if no service binding is available
-    MalwareScanClient scanClient = buildMalwareScanClient(runtime.getEnvironment());
+    CdsEnvironment environment = runtime.getEnvironment();
+    boolean scanEnabled =
+        environment.getProperty("cds.attachments.scan", Boolean.class, Boolean.TRUE);
+    MalwareScanClient scanClient = buildMalwareScanClient(environment);
+    boolean scanEnabledButMissing = scanEnabled && scanClient == null;
 
     // determine default max size based on malware scanner binding availability
     String defaultMaxSize =
@@ -129,13 +132,19 @@ public class Registration implements CdsRuntimeConfiguration {
             ? ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER
             : ModifyApplicationHandlerHelper.UNLIMITED_SIZE;
 
-    AttachmentMalwareScanner malwareScanner =
+    DefaultAttachmentMalwareScanner malwareScanner =
         new DefaultAttachmentMalwareScanner(persistenceService, attachmentService, scanClient);
+    malwareScanner.setScanEnabled(scanEnabled);
 
     EndTransactionMalwareScanProvider malwareScanEndTransactionListener =
         (attachmentEntity, contentId, fieldAccessor) ->
             new EndTransactionMalwareScanRunner(
-                attachmentEntity, contentId, fieldAccessor, malwareScanner, runtime);
+                attachmentEntity,
+                contentId,
+                fieldAccessor,
+                malwareScanner,
+                runtime,
+                scanEnabledButMissing);
 
     // register event handlers for attachment service
     configurer.eventHandler(
@@ -165,15 +174,20 @@ public class Registration implements CdsRuntimeConfiguration {
       configurer.eventHandler(new DeleteAttachmentsHandler(attachmentsReader, deleteEvent));
       EndTransactionMalwareScanRunner scanRunner =
           new EndTransactionMalwareScanRunner(
-              null, null, new FieldAccessor.Composition(), malwareScanner, runtime);
+              null,
+              null,
+              new FieldAccessor.Composition(),
+              malwareScanner,
+              runtime,
+              scanEnabledButMissing);
       configurer.eventHandler(
           new ReadAttachmentsHandler(
               attachmentService,
-              new AttachmentStatusValidator(),
+              new AttachmentStatusValidator(scanEnabled),
               scanRunner,
               persistenceService,
               cascader,
-              scanClient != null));
+              scanEnabled));
     } else {
       logger.debug(
           "No application service is available. Application service event handlers will not be registered.");
@@ -197,9 +211,16 @@ public class Registration implements CdsRuntimeConfiguration {
    *
    * @param environment the {@link CdsEnvironment environment} to retrieve the service binding from
    * @return the {@link MalwareScanClient malware scanner client} or {@code null} if no service
-   *     binding is available
+   *     binding is available or scanning is disabled via {@code cds.attachments.scan=false}
    */
   private static MalwareScanClient buildMalwareScanClient(CdsEnvironment environment) {
+    boolean scanEnabled =
+        environment.getProperty("cds.attachments.scan", Boolean.class, Boolean.TRUE);
+    if (!scanEnabled) {
+      logger.info("Malware scanning is disabled via 'cds.attachments.scan=false'.");
+      return null;
+    }
+
     // retrieve the service binding for the malware scanner service
     Optional<ServiceBinding> bindingOpt =
         environment
