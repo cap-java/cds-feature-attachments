@@ -341,7 +341,7 @@ sequenceDiagram
 
 In the `CreateAttachmentHandler` and in the `UpdateAttachmentHandler`, the readonly fields are stored in the event data
 of the attachment entity under the key `DRAFT_READONLY_CONTEXT`, but only when the process is a draft activation.
-Otherwise, the key `CREATE_READONLY_CONTEXT` is cleared to prevent these fields from being set externally.
+Otherwise, the key `DRAFT_READONLY_CONTEXT` is removed to prevent these fields from being set externally.
 
 The handlers are called again after the readonly fields are removed and can use the readonly fields from the
 storage under key `DRAFT_READONLY_CONTEXT`. The readonly fields are copied back into the data so that they are stored
@@ -437,6 +437,8 @@ sequenceDiagram
     DB-->>-H: transaction closed
 
     note over CSL: afterClose(completed=true) fires
+    CSL->>+DB: Create Transaction
+    DB-->>CSL: return
     CSL->>MS: scanAsync (CompletableFuture)
     MS->>PS: Read Attachment Entity
     PS-->>MS: return
@@ -444,6 +446,7 @@ sequenceDiagram
     EMS-->>MS: return
     MS->>PS: Update attachment entity status
     PS-->>MS: return
+    DB-->>-CSL: transaction closed
 ```
 
 If there is no external scanner available, the status will be set to `Clean` (since there is no scanner to detect issues).
