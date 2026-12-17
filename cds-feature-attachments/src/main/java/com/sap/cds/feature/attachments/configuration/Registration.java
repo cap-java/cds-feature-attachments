@@ -139,7 +139,8 @@ public class Registration implements CdsRuntimeConfiguration {
     EndTransactionMalwareScanProvider malwareScanEndTransactionListener =
         (attachmentEntity, contentId, fieldAccessor) ->
             new EndTransactionMalwareScanRunner(
-                attachmentEntity, contentId, fieldAccessor, malwareScanner, runtime);
+                attachmentEntity, contentId, fieldAccessor, malwareScanner, runtime,
+                scanEnabledButMissing);
 
     // register event handlers for attachment service
     configurer.eventHandler(
@@ -152,7 +153,7 @@ public class Registration implements CdsRuntimeConfiguration {
         new MarkAsDeletedAttachmentEvent(outboxedAttachmentService);
     ModifyAttachmentEventFactory eventFactory =
         buildAttachmentEventFactory(
-            attachmentService, deleteEvent, outboxedAttachmentService, scanEnabledButMissing);
+            attachmentService, deleteEvent, outboxedAttachmentService);
     AssociationCascader cascader = new AssociationCascader();
     AttachmentsReader attachmentsReader = new AttachmentsReader(cascader, persistenceService);
     ThreadLocalDataStorage storage = new ThreadLocalDataStorage();
@@ -170,7 +171,8 @@ public class Registration implements CdsRuntimeConfiguration {
       configurer.eventHandler(new DeleteAttachmentsHandler(attachmentsReader, deleteEvent));
       EndTransactionMalwareScanRunner scanRunner =
           new EndTransactionMalwareScanRunner(
-              null, null, new FieldAccessor.Composition(), malwareScanner, runtime);
+              null, null, new FieldAccessor.Composition(), malwareScanner, runtime,
+              scanEnabledButMissing);
       configurer.eventHandler(
           new ReadAttachmentsHandler(
               attachmentService,
@@ -244,8 +246,7 @@ public class Registration implements CdsRuntimeConfiguration {
   private static ModifyAttachmentEventFactory buildAttachmentEventFactory(
       AttachmentService attachmentService,
       MarkAsDeletedAttachmentEvent deleteEvent,
-      AttachmentService outboxedAttachmentService,
-      boolean scanEnabledButMissing) {
+      AttachmentService outboxedAttachmentService) {
     ListenerProvider listenerProvider =
         (contentId, cdsRuntime) ->
             new CreationChangeSetListener(contentId, cdsRuntime, outboxedAttachmentService);
@@ -254,7 +255,7 @@ public class Registration implements CdsRuntimeConfiguration {
     UpdateAttachmentEvent updateEvent = new UpdateAttachmentEvent(createEvent, deleteEvent);
     DoNothingAttachmentEvent doNothingEvent = new DoNothingAttachmentEvent();
     return new ModifyAttachmentEventFactory(
-        createEvent, updateEvent, deleteEvent, doNothingEvent, scanEnabledButMissing);
+        createEvent, updateEvent, deleteEvent, doNothingEvent);
   }
 
   private static ConnectionPool getConnectionPool(CdsEnvironment env) {
