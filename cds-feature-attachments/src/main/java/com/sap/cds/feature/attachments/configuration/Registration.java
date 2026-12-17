@@ -139,7 +139,11 @@ public class Registration implements CdsRuntimeConfiguration {
     EndTransactionMalwareScanProvider malwareScanEndTransactionListener =
         (attachmentEntity, contentId, fieldAccessor) ->
             new EndTransactionMalwareScanRunner(
-                attachmentEntity, contentId, fieldAccessor, malwareScanner, runtime,
+                attachmentEntity,
+                contentId,
+                fieldAccessor,
+                malwareScanner,
+                runtime,
                 scanEnabledButMissing);
 
     // register event handlers for attachment service
@@ -152,8 +156,7 @@ public class Registration implements CdsRuntimeConfiguration {
     MarkAsDeletedAttachmentEvent deleteEvent =
         new MarkAsDeletedAttachmentEvent(outboxedAttachmentService);
     ModifyAttachmentEventFactory eventFactory =
-        buildAttachmentEventFactory(
-            attachmentService, deleteEvent, outboxedAttachmentService);
+        buildAttachmentEventFactory(attachmentService, deleteEvent, outboxedAttachmentService);
     AssociationCascader cascader = new AssociationCascader();
     AttachmentsReader attachmentsReader = new AttachmentsReader(cascader, persistenceService);
     ThreadLocalDataStorage storage = new ThreadLocalDataStorage();
@@ -171,7 +174,11 @@ public class Registration implements CdsRuntimeConfiguration {
       configurer.eventHandler(new DeleteAttachmentsHandler(attachmentsReader, deleteEvent));
       EndTransactionMalwareScanRunner scanRunner =
           new EndTransactionMalwareScanRunner(
-              null, null, new FieldAccessor.Composition(), malwareScanner, runtime,
+              null,
+              null,
+              new FieldAccessor.Composition(),
+              malwareScanner,
+              runtime,
               scanEnabledButMissing);
       configurer.eventHandler(
           new ReadAttachmentsHandler(
@@ -254,8 +261,7 @@ public class Registration implements CdsRuntimeConfiguration {
         new CreateAttachmentEvent(attachmentService, listenerProvider);
     UpdateAttachmentEvent updateEvent = new UpdateAttachmentEvent(createEvent, deleteEvent);
     DoNothingAttachmentEvent doNothingEvent = new DoNothingAttachmentEvent();
-    return new ModifyAttachmentEventFactory(
-        createEvent, updateEvent, deleteEvent, doNothingEvent);
+    return new ModifyAttachmentEventFactory(createEvent, updateEvent, deleteEvent, doNothingEvent);
   }
 
   private static ConnectionPool getConnectionPool(CdsEnvironment env) {
