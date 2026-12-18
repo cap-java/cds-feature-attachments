@@ -381,7 +381,7 @@ For uploaded content, a malware scan is required.
 Depending on the attachment service handler implementation and the storage of the content, the malware scan can be done
 in different ways.
 
-For example, the SAP Content Management Service (DMS) scans the content on upload.
+For example, the DMS scans the content on upload.
 For content stored in the database, the malware scan must be called as an external service.
 To avoid poor performance for this call, the malware scan is called asynchronously.
 
