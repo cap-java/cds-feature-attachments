@@ -58,7 +58,7 @@ public class LazyProxyInputStream extends InputStream {
   }
 
   private InputStream getDelegate() {
-    attachmentStatusValidator.verifyStatus(status);
+    attachmentStatusValidator.rejectIfNotClean(status);
 
     if (delegate == null) {
       logger.debug("Creating delegate input stream");
