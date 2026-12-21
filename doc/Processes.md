@@ -6,9 +6,9 @@ The attachment entity itself is handled by the CAP stack as it is part of the da
 The attachment service has the following events. This document describes how these events are emitted.
 
 - `CREATE`
-- `MARK AS DELETED`
+- `MARK_AS_DELETED`
 - `READ`
-- `RESTORE ATTACHMENT`
+- `RESTORE_ATTACHMENT`
 
 The following chapters describe the processes for user events and how they map to the attachment service events.
 
@@ -37,7 +37,7 @@ sequenceDiagram
 ```
 
 Independent of "draft" or "no draft" processes, the steps are the same; only the handlers differ.
-The handlers listen to the event `CREATE` or `DRAFT_CREATE` and are executed when the event is triggered.
+The handlers listen to the event `CREATE` or `EVENT_DRAFT_NEW` and are executed when the event is triggered.
 
 The handlers call the attachment service for the create event, and the attachment service handler
 gets the stream and processes it.
@@ -339,7 +339,7 @@ sequenceDiagram
     H-->>User: return
 ```
 
-In the `CreateAttachmentHandler` and in the `UpdateAttachmentHandler`, the readonly fields are stored in the event data
+In the `CreateAttachmentsHandler` and in the `UpdateAttachmentsHandler`, the readonly fields are stored in the event data
 of the attachment entity under the key `DRAFT_READONLY_CONTEXT`, but only when the process is a draft activation.
 Otherwise, the key `DRAFT_READONLY_CONTEXT` is removed to prevent these fields from being set externally.
 
