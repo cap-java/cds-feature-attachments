@@ -76,7 +76,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
 
       - name: Bind CF Services
-        uses: ./.github/actions/cf-bind
+        uses: $/.github/actions/cf-bind
         with:
           cf-api: ${{ vars[format('CF_API_{0}', matrix.hyperscaler)] }}
           cf-org: ${{ vars[format('CF_ORG_{0}', matrix.hyperscaler)] }}
@@ -86,7 +86,7 @@ jobs:
           auth-method: ${{ matrix.auth-method }}
 
       - name: Integration Tests
-        uses: ./.github/actions/integration-tests
+        uses: $/.github/actions/integration-tests
         with:
           java-version: ${{ matrix.java-version }}
           maven-version: ${{ env.MAVEN_VERSION }}
@@ -102,7 +102,7 @@ jobs:
           fetch-depth: 0
 
       - name: Bind CF Services
-        uses: ./.github/actions/cf-bind
+        uses: $/.github/actions/cf-bind
         with:
           cf-api: ${{ vars.CF_API_AWS }}
           cf-org: ${{ vars.CF_ORG_AWS }}
