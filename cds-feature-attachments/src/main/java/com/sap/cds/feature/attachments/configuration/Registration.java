@@ -123,8 +123,11 @@ public class Registration implements CdsRuntimeConfiguration {
     CdsEnvironment environment = runtime.getEnvironment();
     boolean scanEnabled =
         environment.getProperty("cds.attachments.scan", Boolean.class, Boolean.TRUE);
+    if (!scanEnabled) {
+      logger.info(
+          "Automatic attachment malware scanning is disabled via 'cds.attachments.scan=false'.");
+    }
     MalwareScanClient scanClient = buildMalwareScanClient(environment);
-    boolean scanEnabledButMissing = scanEnabled && scanClient == null;
 
     // determine default max size based on malware scanner binding availability
     String defaultMaxSize =
@@ -139,12 +142,7 @@ public class Registration implements CdsRuntimeConfiguration {
     EndTransactionMalwareScanProvider malwareScanEndTransactionListener =
         (attachmentEntity, contentId, fieldAccessor) ->
             new EndTransactionMalwareScanRunner(
-                attachmentEntity,
-                contentId,
-                fieldAccessor,
-                malwareScanner,
-                runtime,
-                scanEnabledButMissing);
+                attachmentEntity, contentId, fieldAccessor, malwareScanner, runtime);
 
     // register event handlers for attachment service
     configurer.eventHandler(
@@ -174,12 +172,7 @@ public class Registration implements CdsRuntimeConfiguration {
       configurer.eventHandler(new DeleteAttachmentsHandler(attachmentsReader, deleteEvent));
       EndTransactionMalwareScanRunner scanRunner =
           new EndTransactionMalwareScanRunner(
-              null,
-              null,
-              new FieldAccessor.Composition(),
-              malwareScanner,
-              runtime,
-              scanEnabledButMissing);
+              null, null, new FieldAccessor.Composition(), malwareScanner, runtime);
       configurer.eventHandler(
           new ReadAttachmentsHandler(
               attachmentService,
@@ -211,16 +204,9 @@ public class Registration implements CdsRuntimeConfiguration {
    *
    * @param environment the {@link CdsEnvironment environment} to retrieve the service binding from
    * @return the {@link MalwareScanClient malware scanner client} or {@code null} if no service
-   *     binding is available or scanning is disabled via {@code cds.attachments.scan=false}
+   *     binding is available
    */
   private static MalwareScanClient buildMalwareScanClient(CdsEnvironment environment) {
-    boolean scanEnabled =
-        environment.getProperty("cds.attachments.scan", Boolean.class, Boolean.TRUE);
-    if (!scanEnabled) {
-      logger.info("Malware scanning is disabled via 'cds.attachments.scan=false'.");
-      return null;
-    }
-
     // retrieve the service binding for the malware scanner service
     Optional<ServiceBinding> bindingOpt =
         environment
@@ -246,7 +232,7 @@ public class Registration implements CdsRuntimeConfiguration {
       return new DefaultMalwareScanClient(clientProvider);
     }
 
-    logger.info("No Malware Scanning service binding found, malware scanning is disabled.");
+    logger.info("No Malware Scanning service binding found.");
     return null;
   }
 
