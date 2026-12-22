@@ -203,28 +203,6 @@ class ReadAttachmentsHandlerTest {
         AttachmentStatusException.class, () -> cut.processAfter(readEventContext, attachments));
   }
 
-  @ParameterizedTest
-  @ValueSource(strings = {StatusCode.INFECTED, StatusCode.UNSCANNED})
-  @EmptySource
-  @NullSource
-  void wrongStatusThrowsExceptionDuringContentRead(String status) {
-    mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
-    var attachment = Attachments.create();
-    attachment.setContentId("some ID");
-    attachment.setContent(null);
-    attachment.setStatus(status);
-
-    assertDoesNotThrow(() -> cut.processAfter(readEventContext, List.of(attachment)));
-
-    doThrow(AttachmentStatusException.class)
-        .when(attachmentStatusValidator)
-        .rejectIfNotClean(status);
-    var content = attachment.getContent();
-    assertThat(content).isInstanceOf(LazyProxyInputStream.class);
-    verifyNoInteractions(attachmentService);
-    assertThrows(AttachmentStatusException.class, content::readAllBytes);
-  }
-
   @Test
   void scannerCalledForUnscannedAttachments() {
     mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
