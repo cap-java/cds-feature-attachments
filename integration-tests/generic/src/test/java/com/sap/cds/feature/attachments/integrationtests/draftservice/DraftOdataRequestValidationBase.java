@@ -130,25 +130,24 @@ abstract class DraftOdataRequestValidationBase {
         .atMost(malwareScanTimeout)
         .pollDelay(1, TimeUnit.SECONDS)
         .pollInterval(2, TimeUnit.SECONDS)
-        .until(
-            () -> {
-              var attachmentResponse = requestHelper.executeGet(attachmentUrl);
-              var attachmentEntityResponse = requestHelper.executeGet(attachmentEntityUrl);
-              var attachmentResponseContent = getResponseContent(attachmentResponse);
-              var attachmentEntityResponseContent = getResponseContent(attachmentEntityResponse);
-              var result =
-                  attachmentResponseContent.equals(testContentAttachment)
-                      && attachmentEntityResponseContent.equals(testContentAttachmentEntity);
-              if (!result) {
-                logger.info(
-                    "Attachment response content: {}, Attachment Test Content: {}, Attachment Entity response content: {}, Attachment Entity Test Content: {}",
-                    attachmentResponseContent,
-                    testContentAttachment,
-                    attachmentEntityResponseContent,
-                    testContentAttachmentEntity);
-              }
-              return result;
-            });
+        .until(() -> {
+          var attachmentResponse = requestHelper.executeGet(attachmentUrl);
+          var attachmentEntityResponse = requestHelper.executeGet(attachmentEntityUrl);
+          var attachmentResponseContent = getResponseContent(attachmentResponse);
+          var attachmentEntityResponseContent = getResponseContent(attachmentEntityResponse);
+          var result =
+              attachmentResponseContent.equals(testContentAttachment)
+                  && attachmentEntityResponseContent.equals(testContentAttachmentEntity);
+          if (!result) {
+            logger.info(
+                "Attachment response content: {}, Attachment Test Content: {}, Attachment Entity response content: {}, Attachment Entity Test Content: {}",
+                attachmentResponseContent,
+                testContentAttachment,
+                attachmentEntityResponseContent,
+                testContentAttachmentEntity);
+          }
+          return result;
+        });
     clearServiceHandlerContext();
 
     var attachmentResponse = requestHelper.executeGet(attachmentUrl);
@@ -570,9 +569,8 @@ abstract class DraftOdataRequestValidationBase {
             .orElseThrow();
     var newAttachmentEntity =
         draftRoot.getItems().get(0).getAttachmentEntities().stream()
-            .filter(
-                attachmentEntity ->
-                    !attachmentEntity.getId().equals(existingAttachmentEntity.getId()))
+            .filter(attachmentEntity ->
+                !attachmentEntity.getId().equals(existingAttachmentEntity.getId()))
             .findAny()
             .orElseThrow();
 
@@ -804,28 +802,27 @@ abstract class DraftOdataRequestValidationBase {
         .atMost(malwareScanTimeout)
         .pollDelay(1, TimeUnit.SECONDS)
         .pollInterval(2, TimeUnit.SECONDS)
-        .until(
-            () -> {
-              var attachmentResponse = requestHelper.executeGet(attachmentUrl);
-              var attachmentEntityResponse = requestHelper.executeGet(attachmentEntityUrl);
-              var attachmentContentAsString = attachmentResponse.getResponse().getContentAsString();
-              var attachmentEntityContentAsString =
-                  attachmentEntityResponse.getResponse().getContentAsString();
+        .until(() -> {
+          var attachmentResponse = requestHelper.executeGet(attachmentUrl);
+          var attachmentEntityResponse = requestHelper.executeGet(attachmentEntityUrl);
+          var attachmentContentAsString = attachmentResponse.getResponse().getContentAsString();
+          var attachmentEntityContentAsString =
+              attachmentEntityResponse.getResponse().getContentAsString();
 
-              var contentMatchesExpectation =
-                  attachmentContentAsString.equals(attachmentContent)
-                      && attachmentEntityContentAsString.equals(attachmentEntityContent);
+          var contentMatchesExpectation =
+              attachmentContentAsString.equals(attachmentContent)
+                  && attachmentEntityContentAsString.equals(attachmentEntityContent);
 
-              if (!contentMatchesExpectation) {
-                logger.info(
-                    "Attachment response content: {}, Attachment Test Content: {}, Attachment Entity response content: {}, Attachment Entity Test Content: {}",
-                    attachmentContentAsString,
-                    attachmentContent,
-                    attachmentEntityContentAsString,
-                    attachmentEntityContent);
-              }
-              return contentMatchesExpectation;
-            });
+          if (!contentMatchesExpectation) {
+            logger.info(
+                "Attachment response content: {}, Attachment Test Content: {}, Attachment Entity response content: {}, Attachment Entity Test Content: {}",
+                attachmentContentAsString,
+                attachmentContent,
+                attachmentEntityContentAsString,
+                attachmentEntityContent);
+          }
+          return contentMatchesExpectation;
+        });
     clearServiceHandlerContext();
 
     var attachmentResponse = requestHelper.executeGet(attachmentUrl);

@@ -76,12 +76,10 @@ class AWSClientTest {
     AWSClient awsClient = new AWSClient(mock(S3Client.class), mockAsyncClient, "bucket", executor);
     configureSuccessfulPut(mockAsyncClient);
 
-    assertDoesNotThrow(
-        () ->
-            awsClient
-                .uploadContent(
-                    new ByteArrayInputStream("test".getBytes()), "test.txt", "text/plain")
-                .get());
+    assertDoesNotThrow(() ->
+        awsClient
+            .uploadContent(new ByteArrayInputStream("test".getBytes()), "test.txt", "text/plain")
+            .get());
   }
 
   @Test
@@ -96,9 +94,8 @@ class AWSClientTest {
 
     verify(mockAsyncClient)
         .putObject(
-            argThat(
-                (PutObjectRequest req) ->
-                    req.serverSideEncryption() == ServerSideEncryption.AES256),
+            argThat((PutObjectRequest req) ->
+                req.serverSideEncryption() == ServerSideEncryption.AES256),
             any(AsyncRequestBody.class));
   }
 
@@ -285,9 +282,8 @@ class AWSClientTest {
             argThat((ListObjectsV2Request req) -> req != null && req.continuationToken() == null)))
         .thenReturn(firstPage);
     when(mockS3Client.listObjectsV2(
-            argThat(
-                (ListObjectsV2Request req) ->
-                    req != null && "token1".equals(req.continuationToken()))))
+            argThat((ListObjectsV2Request req) ->
+                req != null && "token1".equals(req.continuationToken()))))
         .thenReturn(secondPage);
 
     DeleteObjectsResponse deleteResponse = mock(DeleteObjectsResponse.class);

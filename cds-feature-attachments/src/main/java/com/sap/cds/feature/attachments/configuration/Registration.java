@@ -211,10 +211,9 @@ public class Registration implements CdsRuntimeConfiguration {
     Optional<ServiceBinding> bindingOpt =
         environment
             .getServiceBindings()
-            .filter(
-                b ->
-                    ServiceBindingUtils.matches(
-                        b, DefaultAttachmentMalwareScanner.MALWARE_SCAN_SERVICE_LABEL))
+            .filter(b ->
+                ServiceBindingUtils.matches(
+                    b, DefaultAttachmentMalwareScanner.MALWARE_SCAN_SERVICE_LABEL))
             .findFirst();
 
     if (bindingOpt.isPresent()) {

@@ -122,19 +122,18 @@ class ModifyApplicationHandlerHelperTest {
 
     // Make event.processEvent() read from the stream, triggering the limit check
     when(event.processEvent(any(), any(), any(), any(), any()))
-        .thenAnswer(
-            invocation -> {
-              InputStream wrappedContent = invocation.getArgument(1);
-              if (wrappedContent != null) {
-                // Read all bytes - this will trigger CountingInputStream to throw
-                byte[] buffer = new byte[1024];
-                int bytesRead;
-                while ((bytesRead = wrappedContent.read(buffer)) != -1) {
-                  assertThat(bytesRead).isPositive(); // use value to satisfy SpotBugs
-                }
-              }
-              return null;
-            });
+        .thenAnswer(invocation -> {
+          InputStream wrappedContent = invocation.getArgument(1);
+          if (wrappedContent != null) {
+            // Read all bytes - this will trigger CountingInputStream to throw
+            byte[] buffer = new byte[1024];
+            int bytesRead;
+            while ((bytesRead = wrappedContent.read(buffer)) != -1) {
+              assertThat(bytesRead).isPositive(); // use value to satisfy SpotBugs
+            }
+          }
+          return null;
+        });
 
     var existingAttachments = List.<Attachments>of();
 
@@ -174,16 +173,15 @@ class ModifyApplicationHandlerHelperTest {
     var existingAttachments = List.<Attachments>of();
 
     // Act & Assert: No exception should be thrown as default is 400MB
-    assertDoesNotThrow(
-        () ->
-            ModifyApplicationHandlerHelper.handleAttachmentForEntity(
-                existingAttachments,
-                eventFactory,
-                eventContext,
-                path,
-                content,
-                ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER,
-                new FieldAccessor.Composition()));
+    assertDoesNotThrow(() ->
+        ModifyApplicationHandlerHelper.handleAttachmentForEntity(
+            existingAttachments,
+            eventFactory,
+            eventContext,
+            path,
+            content,
+            ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER,
+            new FieldAccessor.Composition()));
   }
 
   @Test
@@ -274,16 +272,15 @@ class ModifyApplicationHandlerHelperTest {
 
     var existingAttachments = List.<Attachments>of();
 
-    assertDoesNotThrow(
-        () ->
-            ModifyApplicationHandlerHelper.handleAttachmentForEntity(
-                existingAttachments,
-                eventFactory,
-                eventContext,
-                path,
-                content,
-                ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER,
-                new FieldAccessor.Inline("avatar")));
+    assertDoesNotThrow(() ->
+        ModifyApplicationHandlerHelper.handleAttachmentForEntity(
+            existingAttachments,
+            eventFactory,
+            eventContext,
+            path,
+            content,
+            ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER,
+            new FieldAccessor.Inline("avatar")));
   }
 
   @Test
@@ -304,18 +301,17 @@ class ModifyApplicationHandlerHelperTest {
     when(parameterInfo.getHeader("Content-Length")).thenReturn(null);
 
     when(event.processEvent(any(), any(), any(), any(), any()))
-        .thenAnswer(
-            invocation -> {
-              InputStream wrappedContent = invocation.getArgument(1);
-              if (wrappedContent != null) {
-                byte[] buffer = new byte[1024];
-                int bytesRead;
-                while ((bytesRead = wrappedContent.read(buffer)) != -1) {
-                  assertThat(bytesRead).isPositive();
-                }
-              }
-              return null;
-            });
+        .thenAnswer(invocation -> {
+          InputStream wrappedContent = invocation.getArgument(1);
+          if (wrappedContent != null) {
+            byte[] buffer = new byte[1024];
+            int bytesRead;
+            while ((bytesRead = wrappedContent.read(buffer)) != -1) {
+              assertThat(bytesRead).isPositive();
+            }
+          }
+          return null;
+        });
 
     var existingAttachments = List.<Attachments>of();
 

@@ -61,20 +61,19 @@ public class BeforeReadItemsModifier implements Modifier {
   private List<CqnSelectListItem> processExpandedEntities(List<CqnSelectListItem> expandedItems) {
     List<CqnSelectListItem> newItems = new ArrayList<>();
 
-    expandedItems.forEach(
-        item -> {
-          List<CqnSelectListItem> newItemsFromExpand =
-              new ArrayList<>(item.asExpand().items().stream().filter(i -> !i.isExpand()).toList());
-          enhanceWithNewFieldForMediaAssociation(
-              item.asExpand().displayName(), newItemsFromExpand, newItemsFromExpand);
-          List<CqnSelectListItem> expandedSubItems =
-              item.asExpand().items().stream().filter(CqnSelectListItem::isExpand).toList();
-          List<CqnSelectListItem> result = processExpandedEntities(expandedSubItems);
-          newItemsFromExpand.addAll(result);
-          Expand<?> copy = CQL.copy(item.asExpand());
-          copy.items(newItemsFromExpand);
-          newItems.add(copy);
-        });
+    expandedItems.forEach(item -> {
+      List<CqnSelectListItem> newItemsFromExpand =
+          new ArrayList<>(item.asExpand().items().stream().filter(i -> !i.isExpand()).toList());
+      enhanceWithNewFieldForMediaAssociation(
+          item.asExpand().displayName(), newItemsFromExpand, newItemsFromExpand);
+      List<CqnSelectListItem> expandedSubItems =
+          item.asExpand().items().stream().filter(CqnSelectListItem::isExpand).toList();
+      List<CqnSelectListItem> result = processExpandedEntities(expandedSubItems);
+      newItemsFromExpand.addAll(result);
+      Expand<?> copy = CQL.copy(item.asExpand());
+      copy.items(newItemsFromExpand);
+      newItems.add(copy);
+    });
 
     return newItems;
   }

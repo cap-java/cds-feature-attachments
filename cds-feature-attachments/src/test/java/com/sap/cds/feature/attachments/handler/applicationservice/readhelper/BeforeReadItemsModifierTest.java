@@ -212,9 +212,8 @@ class BeforeReadItemsModifierTest {
 
     var contentIdCount =
         resultItems.stream()
-            .filter(
-                item ->
-                    item.isRef() && item.asRef().displayName().equals("profilePicture_contentId"))
+            .filter(item ->
+                item.isRef() && item.asRef().displayName().equals("profilePicture_contentId"))
             .count();
     var statusCount =
         resultItems.stream()
@@ -223,9 +222,8 @@ class BeforeReadItemsModifierTest {
             .count();
     var scannedAtCount =
         resultItems.stream()
-            .filter(
-                item ->
-                    item.isRef() && item.asRef().displayName().equals("profilePicture_scannedAt"))
+            .filter(item ->
+                item.isRef() && item.asRef().displayName().equals("profilePicture_scannedAt"))
             .count();
     assertThat(contentIdCount).isEqualTo(1);
     assertThat(statusCount).isEqualTo(1);
@@ -243,9 +241,8 @@ class BeforeReadItemsModifierTest {
 
     var contentIdCount =
         resultItems.stream()
-            .filter(
-                item ->
-                    item.isRef() && item.asRef().displayName().equals("profilePicture_contentId"))
+            .filter(item ->
+                item.isRef() && item.asRef().displayName().equals("profilePicture_contentId"))
             .count();
     assertThat(contentIdCount).isEqualTo(1);
   }
@@ -300,9 +297,8 @@ class BeforeReadItemsModifierTest {
     // contentId already in select, so it should appear exactly once (no duplicate added)
     var contentIdCount =
         resultItems.stream()
-            .filter(
-                item ->
-                    item.isRef() && item.asRef().displayName().equals("profilePicture_contentId"))
+            .filter(item ->
+                item.isRef() && item.asRef().displayName().equals("profilePicture_contentId"))
             .count();
     assertThat(contentIdCount).isEqualTo(1);
     // status and scannedAt should NOT be added either since the guard prevents it

@@ -56,18 +56,17 @@ public class Registration implements CdsRuntimeConfiguration {
               });
       Runtime.getRuntime()
           .addShutdownHook(
-              new Thread(
-                  () -> {
-                    executor.shutdown();
-                    try {
-                      if (!executor.awaitTermination(30, TimeUnit.SECONDS)) {
-                        executor.shutdownNow();
-                      }
-                    } catch (InterruptedException e) {
-                      executor.shutdownNow();
-                      Thread.currentThread().interrupt();
-                    }
-                  }));
+              new Thread(() -> {
+                executor.shutdown();
+                try {
+                  if (!executor.awaitTermination(30, TimeUnit.SECONDS)) {
+                    executor.shutdownNow();
+                  }
+                } catch (InterruptedException e) {
+                  executor.shutdownNow();
+                  Thread.currentThread().interrupt();
+                }
+              }));
       OSClient osClient = OSClientFactory.create(bindingOpt.get(), executor);
       OSSAttachmentsServiceHandler handler =
           new OSSAttachmentsServiceHandler(osClient, multitenancyEnabled, objectStoreKind);

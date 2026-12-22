@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
 
       - name: Set up Java
-        uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           java-version: "21"
           distribution: sapmachine
@@ -47,7 +47,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
 
       - name: Set up Java ${{ matrix.java-version }}
-        uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           java-version: ${{ matrix.java-version }}
           distribution: sapmachine
@@ -76,7 +76,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
 
       - name: Bind CF Services
-        uses: ./.github/actions/cf-bind
+        uses: $/.github/actions/cf-bind
         with:
           cf-api: ${{ vars[format('CF_API_{0}', matrix.hyperscaler)] }}
           cf-org: ${{ vars[format('CF_ORG_{0}', matrix.hyperscaler)] }}
@@ -86,7 +86,7 @@ jobs:
           auth-method: ${{ matrix.auth-method }}
 
       - name: Integration Tests
-        uses: ./.github/actions/integration-tests
+        uses: $/.github/actions/integration-tests
         with:
           java-version: ${{ matrix.java-version }}
           maven-version: ${{ env.MAVEN_VERSION }}
@@ -102,7 +102,7 @@ jobs:
           fetch-depth: 0
 
       - name: Bind CF Services
-        uses: ./.github/actions/cf-bind
+        uses: $/.github/actions/cf-bind
         with:
           cf-api: ${{ vars.CF_API_AWS }}
           cf-org: ${{ vars.CF_ORG_AWS }}

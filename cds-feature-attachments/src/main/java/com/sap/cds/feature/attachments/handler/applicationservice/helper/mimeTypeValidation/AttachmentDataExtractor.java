@@ -83,17 +83,15 @@ public final class AttachmentDataExtractor {
     List<CdsElement> attachmentElements =
         entity
             .elements()
-            .filter(
-                e -> {
-                  if (!e.getType().isAssociation()) {
-                    return false;
-                  }
-                  CdsAssociationType association = e.getType().as(CdsAssociationType.class);
-                  return ApplicationHandlerHelper.isMediaEntity(association.getTarget())
-                      && MediaTypeResolver.getAcceptableMediaTypesAnnotation(
-                              association.getTarget())
-                          .isPresent();
-                })
+            .filter(e -> {
+              if (!e.getType().isAssociation()) {
+                return false;
+              }
+              CdsAssociationType association = e.getType().as(CdsAssociationType.class);
+              return ApplicationHandlerHelper.isMediaEntity(association.getTarget())
+                  && MediaTypeResolver.getAcceptableMediaTypesAnnotation(association.getTarget())
+                      .isPresent();
+            })
             .toList();
 
     ensureFilenamesPresent(data, result, attachmentElements);
@@ -150,13 +148,12 @@ public final class AttachmentDataExtractor {
 
     return availableAttachmentElements.stream()
         .filter(e -> dataKeys.contains(e.getName()))
-        .anyMatch(
-            element -> {
-              CdsAssociationType assoc = element.getType().as(CdsAssociationType.class);
-              String target = assoc.getTarget().getQualifiedName();
-              Set<String> fileNames = result.get(target);
-              return fileNames == null || fileNames.isEmpty();
-            });
+        .anyMatch(element -> {
+          CdsAssociationType assoc = element.getType().as(CdsAssociationType.class);
+          String target = assoc.getTarget().getQualifiedName();
+          Set<String> fileNames = result.get(target);
+          return fileNames == null || fileNames.isEmpty();
+        });
   }
 
   private static Set<String> collectValidDataKeys(List<? extends CdsData> data) {

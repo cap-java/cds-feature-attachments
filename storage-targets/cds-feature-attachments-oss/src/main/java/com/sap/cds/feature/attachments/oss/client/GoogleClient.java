@@ -65,112 +65,105 @@ public class GoogleClient implements OSClient {
   @Override
   public Future<Void> uploadContent(
       InputStream content, String completeFileName, String contentType) {
-    return executor.submit(
-        () -> {
-          BlobInfo blobInfo =
-              BlobInfo.newBuilder(BlobId.of(bucketName, completeFileName))
-                  .setContentType(contentType)
-                  .build();
-          // We use a writer as explained here:
-          // https://cloud.google.com/java/docs/reference/google-cloud-storage/latest/com.google.cloud.storage.Storage#com_google_cloud_storage_Storage_writer_com_google_cloud_storage_BlobInfo_com_google_cloud_storage_Storage_BlobWriteOption____
-          // so we can also upload large files.
-          // Create the writer in a try-with-resources block to ensure it is closed properly even if
-          // an exception occurs.
-          try (WriteChannel writer = storage.writer(blobInfo)) {
-            byte[] buffer = new byte[8192]; // 8KB buffer
-            int limit;
-            while ((limit = content.read(buffer)) >= 0) {
-              writer.write(ByteBuffer.wrap(buffer, 0, limit));
-            }
-          } catch (RuntimeException | IOException e) {
-            throw new ObjectStoreServiceException(
-                "Failed to upload file from Google Object Store", e);
-          }
-          return null;
-        });
+    return executor.submit(() -> {
+      BlobInfo blobInfo =
+          BlobInfo.newBuilder(BlobId.of(bucketName, completeFileName))
+              .setContentType(contentType)
+              .build();
+      // We use a writer as explained here:
+      // https://cloud.google.com/java/docs/reference/google-cloud-storage/latest/com.google.cloud.storage.Storage#com_google_cloud_storage_Storage_writer_com_google_cloud_storage_BlobInfo_com_google_cloud_storage_Storage_BlobWriteOption____
+      // so we can also upload large files.
+      // Create the writer in a try-with-resources block to ensure it is closed properly even if
+      // an exception occurs.
+      try (WriteChannel writer = storage.writer(blobInfo)) {
+        byte[] buffer = new byte[8192]; // 8KB buffer
+        int limit;
+        while ((limit = content.read(buffer)) >= 0) {
+          writer.write(ByteBuffer.wrap(buffer, 0, limit));
+        }
+      } catch (RuntimeException | IOException e) {
+        throw new ObjectStoreServiceException("Failed to upload file from Google Object Store", e);
+      }
+      return null;
+    });
   }
 
   @Override
   public Future<Void> deleteContent(String completeFileName) {
-    return executor.submit(
-        () -> {
-          // List all versions (generations) of the object to delete all of them
-          // We need to do this, since versioning is enabled for Google by default
-          // If we do not delete all versions, then artifacts of the attachment will
-          // still remain in the storage.
-          try {
-            Page<Blob> blobs =
-                storage.list(
-                    bucketName,
-                    Storage.BlobListOption.versions(true),
-                    Storage.BlobListOption.prefix(completeFileName));
-            for (Blob blob : blobs.iterateAll()) {
-              if (blob.getName().equals(completeFileName)) {
-                boolean deleted =
-                    storage.delete(BlobId.of(bucketName, completeFileName, blob.getGeneration()));
-                if (!deleted) {
-                  throw new ObjectStoreServiceException(
-                      "Failed to delete version "
-                          + blob.getGeneration()
-                          + " of file "
-                          + completeFileName);
-                }
-              }
+    return executor.submit(() -> {
+      // List all versions (generations) of the object to delete all of them
+      // We need to do this, since versioning is enabled for Google by default
+      // If we do not delete all versions, then artifacts of the attachment will
+      // still remain in the storage.
+      try {
+        Page<Blob> blobs =
+            storage.list(
+                bucketName,
+                Storage.BlobListOption.versions(true),
+                Storage.BlobListOption.prefix(completeFileName));
+        for (Blob blob : blobs.iterateAll()) {
+          if (blob.getName().equals(completeFileName)) {
+            boolean deleted =
+                storage.delete(BlobId.of(bucketName, completeFileName, blob.getGeneration()));
+            if (!deleted) {
+              throw new ObjectStoreServiceException(
+                  "Failed to delete version "
+                      + blob.getGeneration()
+                      + " of file "
+                      + completeFileName);
             }
-          } catch (RuntimeException e) {
-            throw new ObjectStoreServiceException(
-                "Failed to delete file from Google Object Store", e);
           }
-          return null;
-        });
+        }
+      } catch (RuntimeException e) {
+        throw new ObjectStoreServiceException("Failed to delete file from Google Object Store", e);
+      }
+      return null;
+    });
   }
 
   @Override
   public Future<InputStream> readContent(String completeFileName) {
-    return executor.submit(
-        () -> {
-          try {
-            // We read the file using a reader as explained here:
-            // https://cloud.google.com/java/docs/reference/google-cloud-storage/latest/com.google.cloud.storage.Storage#com_google_cloud_storage_Storage_reader_com_google_cloud_storage_BlobId_com_google_cloud_storage_Storage_BlobSourceOption____
-            // such that we can read large files.
-            BlobId blobId = BlobId.of(bucketName, completeFileName);
-            ReadChannel reader = storage.reader(blobId);
-            return Channels.newInputStream(reader);
-          } catch (RuntimeException e) {
-            throw new ObjectStoreServiceException(
-                "Failed to read file from Google Object Store", e);
-          }
-        });
+    return executor.submit(() -> {
+      try {
+        // We read the file using a reader as explained here:
+        // https://cloud.google.com/java/docs/reference/google-cloud-storage/latest/com.google.cloud.storage.Storage#com_google_cloud_storage_Storage_reader_com_google_cloud_storage_BlobId_com_google_cloud_storage_Storage_BlobSourceOption____
+        // such that we can read large files.
+        BlobId blobId = BlobId.of(bucketName, completeFileName);
+        ReadChannel reader = storage.reader(blobId);
+        return Channels.newInputStream(reader);
+      } catch (RuntimeException e) {
+        throw new ObjectStoreServiceException("Failed to read file from Google Object Store", e);
+      }
+    });
   }
 
   @Override
   public Future<Void> deleteContentByPrefix(String prefix) {
-    return executor.submit(
-        () -> {
-          try {
-            Page<Blob> blobs =
-                storage.list(
-                    bucketName,
-                    Storage.BlobListOption.prefix(prefix),
-                    Storage.BlobListOption.versions(true));
-            List<BlobId> blobIds = new ArrayList<>();
-            for (Blob blob : blobs.iterateAll()) {
-              blobIds.add(BlobId.of(bucketName, blob.getName(), blob.getGeneration()));
+    return executor.submit(() -> {
+      try {
+        Page<Blob> blobs =
+            storage.list(
+                bucketName,
+                Storage.BlobListOption.prefix(prefix),
+                Storage.BlobListOption.versions(true));
+        List<BlobId> blobIds = new ArrayList<>();
+        for (Blob blob : blobs.iterateAll()) {
+          blobIds.add(BlobId.of(bucketName, blob.getName(), blob.getGeneration()));
+        }
+        if (!blobIds.isEmpty()) {
+          List<Boolean> results = storage.delete(blobIds);
+          for (int i = 0; i < results.size(); i++) {
+            if (!results.get(i)) {
+              logger.warn(
+                  "Failed to delete blob {} during prefix cleanup", blobIds.get(i).getName());
             }
-            if (!blobIds.isEmpty()) {
-              List<Boolean> results = storage.delete(blobIds);
-              for (int i = 0; i < results.size(); i++) {
-                if (!results.get(i)) {
-                  logger.warn(
-                      "Failed to delete blob {} during prefix cleanup", blobIds.get(i).getName());
-                }
-              }
-            }
-          } catch (RuntimeException e) {
-            throw new ObjectStoreServiceException(
-                "Failed to delete objects by prefix from Google Object Store", e);
           }
-          return null;
-        });
+        }
+      } catch (RuntimeException e) {
+        throw new ObjectStoreServiceException(
+            "Failed to delete objects by prefix from Google Object Store", e);
+      }
+      return null;
+    });
   }
 }

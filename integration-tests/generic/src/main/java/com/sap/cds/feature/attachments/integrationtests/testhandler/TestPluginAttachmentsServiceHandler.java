@@ -95,13 +95,12 @@ public final class TestPluginAttachmentsServiceHandler implements EventHandler {
   public List<EventContextHolder> getEventContextForEvent(String event) {
     var context = eventContextHolder.stream().filter(e -> e.event().equals(event)).toList();
     if (event.equals(AttachmentService.EVENT_CREATE_ATTACHMENT) && !context.isEmpty()) {
-      context.forEach(
-          c -> {
-            var createContext = (AttachmentCreateEventContext) c.context();
-            createContext
-                .getData()
-                .setContent(new ByteArrayInputStream(documents.get(createContext.getContentId())));
-          });
+      context.forEach(c -> {
+        var createContext = (AttachmentCreateEventContext) c.context();
+        createContext
+            .getData()
+            .setContent(new ByteArrayInputStream(documents.get(createContext.getContentId())));
+      });
     }
     return context;
   }

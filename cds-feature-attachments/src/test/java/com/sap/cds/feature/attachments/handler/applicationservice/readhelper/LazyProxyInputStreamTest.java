@@ -4,17 +4,13 @@
 package com.sap.cds.feature.attachments.handler.applicationservice.readhelper;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.sap.cds.feature.attachments.generated.cds4j.sap.attachments.StatusCode;
 import com.sap.cds.feature.attachments.service.AttachmentService;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.IOException;
@@ -22,27 +18,19 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 class LazyProxyInputStreamTest {
 
   private LazyProxyInputStream cut;
   private InputStream inputStream;
   private AttachmentService attachmentService;
-  private AttachmentStatusValidator attachmentStatusValidator;
 
   @BeforeEach
   void setup() {
     inputStream = mock(InputStream.class);
     attachmentService = mock(AttachmentService.class);
-    attachmentStatusValidator = mock(AttachmentStatusValidator.class);
     when(attachmentService.readAttachment(any())).thenReturn(inputStream);
-    cut =
-        new LazyProxyInputStream(
-            () -> attachmentService.readAttachment(any()),
-            attachmentStatusValidator,
-            StatusCode.CLEAN);
+    cut = new LazyProxyInputStream(() -> attachmentService.readAttachment(any()));
   }
 
   @Test
@@ -113,30 +101,5 @@ class LazyProxyInputStreamTest {
     verify(inputStream, times(1)).read();
     verify(inputStream, times(1)).close();
     verify(attachmentService).readAttachment(any());
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = {StatusCode.UNSCANNED, StatusCode.INFECTED})
-  void exceptionIfWrongStatus(String status) {
-    doThrow(AttachmentStatusException.class)
-        .when(attachmentStatusValidator)
-        .rejectIfNotClean(status);
-
-    cut =
-        new LazyProxyInputStream(
-            () -> attachmentService.readAttachment(any()), attachmentStatusValidator, status);
-
-    assertThrows(AttachmentStatusException.class, () -> cut.read());
-  }
-
-  @Test
-  void noExceptionIfCorrectStatus() {
-    cut =
-        new LazyProxyInputStream(
-            () -> attachmentService.readAttachment(any()),
-            attachmentStatusValidator,
-            StatusCode.CLEAN);
-
-    assertDoesNotThrow(() -> cut.read());
   }
 }

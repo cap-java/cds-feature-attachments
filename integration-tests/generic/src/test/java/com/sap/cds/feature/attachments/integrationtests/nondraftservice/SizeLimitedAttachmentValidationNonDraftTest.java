@@ -88,11 +88,10 @@ class SizeLimitedAttachmentValidationNonDraftTest extends OdataRequestValidation
       throws Exception {
     Awaitility.await()
         .atMost(10, TimeUnit.SECONDS)
-        .until(
-            () -> {
-              var response = requestHelper.executeGet(url);
-              return response.getResponse().getContentAsString().equals(content);
-            });
+        .until(() -> {
+          var response = requestHelper.executeGet(url);
+          return response.getResponse().getContentAsString().equals(content);
+        });
 
     var response = requestHelper.executeGet(url);
     assertThat(response.getResponse().getContentAsString()).isEqualTo(content);

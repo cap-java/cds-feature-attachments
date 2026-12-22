@@ -189,19 +189,18 @@ class SingleAttachmentDraftTest {
         .atMost(60, TimeUnit.SECONDS)
         .pollDelay(1, TimeUnit.SECONDS)
         .pollInterval(2, TimeUnit.SECONDS)
-        .until(
-            () -> {
-              var response = requestHelper.executeGet(contentUrl);
-              var responseContent = response.getResponse().getContentAsString();
-              var matches = responseContent.equals(content);
-              if (!matches) {
-                logger.info(
-                    "Waiting for draft content to be readable. Response: '{}', Expected: '{}'",
-                    responseContent,
-                    content);
-              }
-              return matches;
-            });
+        .until(() -> {
+          var response = requestHelper.executeGet(contentUrl);
+          var responseContent = response.getResponse().getContentAsString();
+          var matches = responseContent.equals(content);
+          if (!matches) {
+            logger.info(
+                "Waiting for draft content to be readable. Response: '{}', Expected: '{}'",
+                responseContent,
+                content);
+          }
+          return matches;
+        });
     serviceHandler.clearEventContext();
 
     var response = requestHelper.executeGet(contentUrl);
@@ -229,11 +228,10 @@ class SingleAttachmentDraftTest {
         .atMost(60, TimeUnit.SECONDS)
         .pollDelay(1, TimeUnit.SECONDS)
         .pollInterval(2, TimeUnit.SECONDS)
-        .until(
-            () -> {
-              var response = requestHelper.executeGet(activeContentUrl);
-              return response.getResponse().getContentAsString().equals(content);
-            });
+        .until(() -> {
+          var response = requestHelper.executeGet(activeContentUrl);
+          return response.getResponse().getContentAsString().equals(content);
+        });
     serviceHandler.clearEventContext();
 
     var response = requestHelper.executeGet(activeContentUrl);
@@ -310,11 +308,10 @@ class SingleAttachmentDraftTest {
         .atMost(60, TimeUnit.SECONDS)
         .pollDelay(1, TimeUnit.SECONDS)
         .pollInterval(2, TimeUnit.SECONDS)
-        .until(
-            () -> {
-              var response = requestHelper.executeGet(contentBUrl);
-              return response.getResponse().getContentAsString().equals("contentB");
-            });
+        .until(() -> {
+          var response = requestHelper.executeGet(contentBUrl);
+          return response.getResponse().getContentAsString().equals("contentB");
+        });
 
     var response = requestHelper.executeGet(contentBUrl);
     assertThat(response.getResponse().getContentAsString()).isEqualTo("contentB");
@@ -422,14 +419,13 @@ class SingleAttachmentDraftTest {
     assertThat(createEvents)
         .hasSize(1)
         .first()
-        .satisfies(
-            event -> {
-              assertThat(event.context()).isInstanceOf(AttachmentCreateEventContext.class);
-              var createContext = (AttachmentCreateEventContext) event.context();
-              assertThat(createContext.getContentId()).isEqualTo(contentId);
-              assertThat(createContext.getData().getContent().readAllBytes())
-                  .isEqualTo(content.getBytes(StandardCharsets.UTF_8));
-            });
+        .satisfies(event -> {
+          assertThat(event.context()).isInstanceOf(AttachmentCreateEventContext.class);
+          var createContext = (AttachmentCreateEventContext) event.context();
+          assertThat(createContext.getContentId()).isEqualTo(contentId);
+          assertThat(createContext.getData().getContent().readAllBytes())
+              .isEqualTo(content.getBytes(StandardCharsets.UTF_8));
+        });
   }
 
   private void verifySingleDeletionEvent(String contentId) {
@@ -441,14 +437,13 @@ class SingleAttachmentDraftTest {
     assertThat(deleteEvents)
         .hasSize(1)
         .first()
-        .satisfies(
-            event -> {
-              assertThat(event.context()).isInstanceOf(AttachmentMarkAsDeletedEventContext.class);
-              var deleteContext = (AttachmentMarkAsDeletedEventContext) event.context();
-              assertThat(deleteContext.getContentId()).isEqualTo(contentId);
-              assertThat(deleteContext.getDeletionUserInfo().getName()).isEqualTo("anonymous");
-              assertThat(deleteContext.getDeletionUserInfo().getIsSystemUser()).isFalse();
-            });
+        .satisfies(event -> {
+          assertThat(event.context()).isInstanceOf(AttachmentMarkAsDeletedEventContext.class);
+          var deleteContext = (AttachmentMarkAsDeletedEventContext) event.context();
+          assertThat(deleteContext.getContentId()).isEqualTo(contentId);
+          assertThat(deleteContext.getDeletionUserInfo().getName()).isEqualTo("anonymous");
+          assertThat(deleteContext.getDeletionUserInfo().getIsSystemUser()).isFalse();
+        });
   }
 
   private void verifySingleReadEvent(String contentId) {
@@ -459,14 +454,13 @@ class SingleAttachmentDraftTest {
     assertThat(readContext)
         .hasSize(1)
         .first()
-        .satisfies(
-            event -> {
-              assertThat(event.event()).isEqualTo(AttachmentService.EVENT_READ_ATTACHMENT);
-              if (contentId != null) {
-                assertThat(((AttachmentReadEventContext) event.context()).getContentId())
-                    .isEqualTo(contentId);
-              }
-            });
+        .satisfies(event -> {
+          assertThat(event.event()).isEqualTo(AttachmentService.EVENT_READ_ATTACHMENT);
+          if (contentId != null) {
+            assertThat(((AttachmentReadEventContext) event.context()).getContentId())
+                .isEqualTo(contentId);
+          }
+        });
   }
 
   private void verifyNoAttachmentEventsCalled() {
@@ -482,14 +476,13 @@ class SingleAttachmentDraftTest {
     Awaitility.await()
         .atMost(30, TimeUnit.SECONDS)
         .pollDelay(1, TimeUnit.SECONDS)
-        .until(
-            () -> {
-              var eventCalls = serviceHandler.getEventContext().size();
-              logger.debug(
-                  "Waiting for expected size '{}' in handler context, was '{}'",
-                  expectedSize,
-                  eventCalls);
-              return eventCalls >= expectedSize;
-            });
+        .until(() -> {
+          var eventCalls = serviceHandler.getEventContext().size();
+          logger.debug(
+              "Waiting for expected size '{}' in handler context, was '{}'",
+              expectedSize,
+              eventCalls);
+          return eventCalls >= expectedSize;
+        });
   }
 }

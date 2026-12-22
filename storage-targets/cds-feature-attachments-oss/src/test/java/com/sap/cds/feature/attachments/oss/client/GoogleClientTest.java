@@ -42,9 +42,8 @@ class GoogleClientTest {
 
     var mocked = mockStatic(com.google.auth.oauth2.ServiceAccountCredentials.class);
     mocked
-        .when(
-            () ->
-                com.google.auth.oauth2.ServiceAccountCredentials.fromStream(any(InputStream.class)))
+        .when(() ->
+            com.google.auth.oauth2.ServiceAccountCredentials.fromStream(any(InputStream.class)))
         .thenThrow(new IOException("Simulated IO error"));
 
     ObjectStoreServiceException ex =

@@ -131,14 +131,19 @@ class SingleAttachmentNonDraftTest {
 
     putInlineAttachmentContentOnRoot(selectedRoot.getId());
     serviceHandler.clearEventContext();
+    requestHelper.resetHelper();
     var rootAfterPut = selectStoredRoot();
+
+    var patchUrl = buildRootUrl(rootAfterPut.getId());
+    requestHelper.executePatchWithODataResponseAndAssertStatusOk(
+        patchUrl, "{\"avatar_fileName\": \"test-file.bin\"}");
 
     var url = buildRootUrl(rootAfterPut.getId()) + "/avatar_content";
     var response = requestHelper.executeGet(url);
 
     var contentDisposition = response.getResponse().getHeader("Content-Disposition");
     assertThat(contentDisposition).isNotNull();
-    assertThat(contentDisposition).startsWith("inline");
+    assertThat(contentDisposition).startsWith("attachment");
   }
 
   @Test
@@ -791,14 +796,13 @@ class SingleAttachmentNonDraftTest {
     assertThat(createEvent)
         .hasSize(1)
         .first()
-        .satisfies(
-            event -> {
-              assertThat(event.context()).isInstanceOf(AttachmentCreateEventContext.class);
-              var createContext = (AttachmentCreateEventContext) event.context();
-              assertThat(createContext.getContentId()).isEqualTo(contentId);
-              assertThat(createContext.getData().getContent().readAllBytes())
-                  .isEqualTo(content.getBytes(StandardCharsets.UTF_8));
-            });
+        .satisfies(event -> {
+          assertThat(event.context()).isInstanceOf(AttachmentCreateEventContext.class);
+          var createContext = (AttachmentCreateEventContext) event.context();
+          assertThat(createContext.getContentId()).isEqualTo(contentId);
+          assertThat(createContext.getData().getContent().readAllBytes())
+              .isEqualTo(content.getBytes(StandardCharsets.UTF_8));
+        });
   }
 
   private void verifySingleReadEvent(String contentId) {
@@ -809,12 +813,11 @@ class SingleAttachmentNonDraftTest {
     assertThat(readContext)
         .hasSize(1)
         .first()
-        .satisfies(
-            event -> {
-              assertThat(event.event()).isEqualTo(AttachmentService.EVENT_READ_ATTACHMENT);
-              assertThat(((AttachmentReadEventContext) event.context()).getContentId())
-                  .isEqualTo(contentId);
-            });
+        .satisfies(event -> {
+          assertThat(event.event()).isEqualTo(AttachmentService.EVENT_READ_ATTACHMENT);
+          assertThat(((AttachmentReadEventContext) event.context()).getContentId())
+              .isEqualTo(contentId);
+        });
   }
 
   private void verifySingleDeletionEvent(String contentId) {
@@ -826,14 +829,13 @@ class SingleAttachmentNonDraftTest {
     assertThat(deleteEvents)
         .hasSize(1)
         .first()
-        .satisfies(
-            event -> {
-              assertThat(event.context()).isInstanceOf(AttachmentMarkAsDeletedEventContext.class);
-              var deleteContext = (AttachmentMarkAsDeletedEventContext) event.context();
-              assertThat(deleteContext.getContentId()).isEqualTo(contentId);
-              assertThat(deleteContext.getDeletionUserInfo().getName()).isEqualTo("anonymous");
-              assertThat(deleteContext.getDeletionUserInfo().getIsSystemUser()).isFalse();
-            });
+        .satisfies(event -> {
+          assertThat(event.context()).isInstanceOf(AttachmentMarkAsDeletedEventContext.class);
+          var deleteContext = (AttachmentMarkAsDeletedEventContext) event.context();
+          assertThat(deleteContext.getContentId()).isEqualTo(contentId);
+          assertThat(deleteContext.getDeletionUserInfo().getName()).isEqualTo("anonymous");
+          assertThat(deleteContext.getDeletionUserInfo().getIsSystemUser()).isFalse();
+        });
   }
 
   private void verifySingleCreateAndDeleteEvent(
@@ -845,24 +847,22 @@ class SingleAttachmentNonDraftTest {
     assertThat(createEvents).hasSize(1);
     assertThat(createEvents)
         .first()
-        .satisfies(
-            event -> {
-              var createContext = (AttachmentCreateEventContext) event.context();
-              assertThat(createContext.getContentId()).isEqualTo(newContentId);
-              assertThat(createContext.getData().getContent().readAllBytes())
-                  .isEqualTo(content.getBytes(StandardCharsets.UTF_8));
-            });
+        .satisfies(event -> {
+          var createContext = (AttachmentCreateEventContext) event.context();
+          assertThat(createContext.getContentId()).isEqualTo(newContentId);
+          assertThat(createContext.getData().getContent().readAllBytes())
+              .isEqualTo(content.getBytes(StandardCharsets.UTF_8));
+        });
 
     var deleteEvents =
         serviceHandler.getEventContextForEvent(AttachmentService.EVENT_MARK_ATTACHMENT_AS_DELETED);
     assertThat(deleteEvents)
         .hasSize(1)
         .first()
-        .satisfies(
-            event -> {
-              var deleteContext = (AttachmentMarkAsDeletedEventContext) event.context();
-              assertThat(deleteContext.getContentId()).isEqualTo(deletedContentId);
-            });
+        .satisfies(event -> {
+          var deleteContext = (AttachmentMarkAsDeletedEventContext) event.context();
+          assertThat(deleteContext.getContentId()).isEqualTo(deletedContentId);
+        });
   }
 
   private void verifyTwoDeletionEvents(String contentId1, String contentId2) {

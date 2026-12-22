@@ -85,29 +85,27 @@ public final class AttachmentValidationHelper {
     // Will store, per element, the list of files that violate media type
     // constraints
     Map<String, List<String>> invalidFiles = new HashMap<>();
-    fileNamesByElementName.forEach(
-        (elementName, files) -> {
-          // Only validate elements that have the @Core.AcceptableMediaTypes annotation.
-          // Elements not in the map are unconstrained and can accept any media type.
-          List<String> acceptableTypes = acceptableMediaTypesByElementName.get(elementName);
-          if (acceptableTypes == null) {
-            return;
-          }
+    fileNamesByElementName.forEach((elementName, files) -> {
+      // Only validate elements that have the @Core.AcceptableMediaTypes annotation.
+      // Elements not in the map are unconstrained and can accept any media type.
+      List<String> acceptableTypes = acceptableMediaTypesByElementName.get(elementName);
+      if (acceptableTypes == null) {
+        return;
+      }
 
-          // Filter out files whose media type is NOT allowed for this element
-          List<String> invalid =
-              files.stream()
-                  .filter(
-                      fileName -> {
-                        String mimeType = MediaTypeService.resolveMimeType(fileName);
-                        return !MediaTypeService.isMimeTypeAllowed(acceptableTypes, mimeType);
-                      })
-                  .toList();
+      // Filter out files whose media type is NOT allowed for this element
+      List<String> invalid =
+          files.stream()
+              .filter(fileName -> {
+                String mimeType = MediaTypeService.resolveMimeType(fileName);
+                return !MediaTypeService.isMimeTypeAllowed(acceptableTypes, mimeType);
+              })
+              .toList();
 
-          if (!invalid.isEmpty()) {
-            invalidFiles.put(elementName, invalid);
-          }
-        });
+      if (!invalid.isEmpty()) {
+        invalidFiles.put(elementName, invalid);
+      }
+    });
 
     return invalidFiles;
   }
@@ -117,14 +115,12 @@ public final class AttachmentValidationHelper {
       Map<String, List<String>> invalidFilesByElement) {
     String message =
         invalidFilesByElement.entrySet().stream()
-            .map(
-                entry -> {
-                  String element = entry.getKey();
-                  String files = String.join(", ", entry.getValue());
-                  String allowed =
-                      String.join(", ", acceptableMediaTypesByElementName.get(element));
-                  return files + " (allowed: " + allowed + ") ";
-                })
+            .map(entry -> {
+              String element = entry.getKey();
+              String files = String.join(", ", entry.getValue());
+              String allowed = String.join(", ", acceptableMediaTypesByElementName.get(element));
+              return files + " (allowed: " + allowed + ") ";
+            })
             .collect(Collectors.joining("; "));
 
     return new ServiceException(

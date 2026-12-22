@@ -18,17 +18,10 @@ public class LazyProxyInputStream extends InputStream {
   private static final Logger logger = LoggerFactory.getLogger(LazyProxyInputStream.class);
 
   private final Supplier<InputStream> inputStreamSupplier;
-  private final AttachmentStatusValidator attachmentStatusValidator;
-  private final String status;
   private InputStream delegate;
 
-  public LazyProxyInputStream(
-      Supplier<InputStream> inputStreamSupplier,
-      AttachmentStatusValidator attachmentStatusValidator,
-      String status) {
+  public LazyProxyInputStream(Supplier<InputStream> inputStreamSupplier) {
     this.inputStreamSupplier = inputStreamSupplier;
-    this.attachmentStatusValidator = attachmentStatusValidator;
-    this.status = status;
   }
 
   @Override
@@ -58,8 +51,6 @@ public class LazyProxyInputStream extends InputStream {
   }
 
   private InputStream getDelegate() {
-    attachmentStatusValidator.rejectIfNotClean(status);
-
     if (delegate == null) {
       logger.debug("Creating delegate input stream");
       delegate = inputStreamSupplier.get();

@@ -64,22 +64,20 @@ public class SubscribeModelTenantsHandler implements EventHandler {
     runtime
         .requestContext()
         .privilegedUser()
-        .run(
-            c -> {
-              service.subscribe(
-                  tenant,
-                  new HashMap<>(Collections.singletonMap("subscribedSubdomain", "mt-" + tenant)));
-            });
+        .run(c -> {
+          service.subscribe(
+              tenant,
+              new HashMap<>(Collections.singletonMap("subscribedSubdomain", "mt-" + tenant)));
+        });
   }
 
   private void unsubscribeTenant(String tenant) {
     runtime
         .requestContext()
         .privilegedUser()
-        .run(
-            c -> {
-              service.unsubscribe(tenant, Collections.emptyMap());
-            });
+        .run(c -> {
+          service.unsubscribe(tenant, Collections.emptyMap());
+        });
   }
 
   private List<String> readMockedTenants() {
