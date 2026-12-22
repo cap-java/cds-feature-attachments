@@ -22,7 +22,7 @@ class AttachmentStatusValidatorTest {
 
   @BeforeEach
   void setup() {
-    cut = new AttachmentStatusValidator(true);
+    cut = new AttachmentStatusValidator();
     observer = LogObserver.create(cut.getClass().getName());
   }
 

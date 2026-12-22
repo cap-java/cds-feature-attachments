@@ -119,10 +119,10 @@ public class ReadAttachmentsHandler implements EventHandler {
             Attachments attachment = attachmentCtx.extractFrom(path.target().values());
             InputStream content = attachment.getContent();
             if (nonNull(attachment.getContentId())) {
-              if (isContentValueRequest(path.target().keys()) || attachmentCtx.isInline()) {
-                if (scanEnabled) {
-                  triggerRescanIfStale(path, attachment, attachmentCtx);
-                }
+              if (scanEnabled
+                  && (isContentValueRequest(path.target().keys()) || attachmentCtx.isInline())) {
+                triggerRescanIfStale(path, attachment, attachmentCtx);
+                statusValidator.rejectIfNotClean(attachment.getStatus());
               }
               Supplier<InputStream> supplier =
                   nonNull(content)
@@ -157,7 +157,6 @@ public class ReadAttachmentsHandler implements EventHandler {
           currentStatus);
       scanExecutor.scanAsync(path.target().entity(), attachment.getContentId(), attachmentCtx);
     }
-    statusValidator.rejectIfNotClean(attachment.getStatus());
   }
 
   private boolean needsScan(String status, Instant scannedAt) {

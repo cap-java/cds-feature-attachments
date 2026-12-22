@@ -442,7 +442,7 @@ class ReadAttachmentsHandlerTest {
     var handlerWithoutScanner =
         new ReadAttachmentsHandler(
             attachmentService,
-            new AttachmentStatusValidator(false),
+            new AttachmentStatusValidator(),
             asyncMalwareScanExecutor,
             persistenceService,
             new AssociationCascader(),

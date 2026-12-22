@@ -176,7 +176,7 @@ public class Registration implements CdsRuntimeConfiguration {
       configurer.eventHandler(
           new ReadAttachmentsHandler(
               attachmentService,
-              new AttachmentStatusValidator(scanEnabled),
+              new AttachmentStatusValidator(),
               scanRunner,
               persistenceService,
               cascader,
