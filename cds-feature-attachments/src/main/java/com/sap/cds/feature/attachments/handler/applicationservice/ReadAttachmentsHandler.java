@@ -120,7 +120,9 @@ public class ReadAttachmentsHandler implements EventHandler {
             InputStream content = attachment.getContent();
             if (nonNull(attachment.getContentId())) {
               if (isContentValueRequest(path.target().keys()) || attachmentCtx.isInline()) {
-                triggerRescanIfStale(path, attachment, attachmentCtx);
+                if (scanEnabled) {
+                  triggerRescanIfStale(path, attachment, attachmentCtx);
+                }
               }
               Supplier<InputStream> supplier =
                   nonNull(content)
@@ -145,7 +147,7 @@ public class ReadAttachmentsHandler implements EventHandler {
         "In verify status for content id {} and status {}",
         attachment.getContentId(),
         currentStatus);
-    if (scanEnabled && needsScan(currentStatus, attachment.getScannedAt())) {
+    if (needsScan(currentStatus, attachment.getScannedAt())) {
       if (StatusCode.CLEAN.equals(currentStatus)) {
         transitionToScanning(path.target().entity(), attachment, attachmentCtx);
       }
@@ -155,9 +157,7 @@ public class ReadAttachmentsHandler implements EventHandler {
           currentStatus);
       scanExecutor.scanAsync(path.target().entity(), attachment.getContentId(), attachmentCtx);
     }
-    if (scanEnabled) {
-      statusValidator.rejectIfNotClean(attachment.getStatus());
-    }
+    statusValidator.rejectIfNotClean(attachment.getStatus());
   }
 
   private boolean needsScan(String status, Instant scannedAt) {
