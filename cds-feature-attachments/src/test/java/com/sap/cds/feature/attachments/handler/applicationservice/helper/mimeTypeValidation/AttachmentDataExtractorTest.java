@@ -181,10 +181,8 @@ class AttachmentDataExtractorTest {
             (Consumer<AttachmentDataExtractorTest>)
                 test ->
                     test.mediaMock
-                        .when(
-                            () ->
-                                MediaTypeResolver.getAcceptableMediaTypesAnnotation(
-                                    test.targetEntity))
+                        .when(() ->
+                            MediaTypeResolver.getAcceptableMediaTypesAnnotation(test.targetEntity))
                         .thenReturn(Optional.empty())));
   }
 
@@ -322,12 +320,11 @@ class AttachmentDataExtractorTest {
   private CdsData prepareCdsDataWithAttachments(Object... fileNames) {
     List<CdsData> attachments =
         Arrays.stream(fileNames)
-            .map(
-                name -> {
-                  Map<String, Object> map = new HashMap<>();
-                  map.put(FILE_NAME, name);
-                  return CdsData.create(map);
-                })
+            .map(name -> {
+              Map<String, Object> map = new HashMap<>();
+              map.put(FILE_NAME, name);
+              return CdsData.create(map);
+            })
             .toList();
     mockValidatorExecution(fileNames);
     return CdsData.create(Map.of(ATTACHMENT_FIELD, attachments));

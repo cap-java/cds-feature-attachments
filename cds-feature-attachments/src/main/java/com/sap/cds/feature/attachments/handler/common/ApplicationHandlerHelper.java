@@ -122,14 +122,12 @@ public final class ApplicationHandlerHelper {
         .filter(e -> e.getName().endsWith(contentSuffix))
         .filter(e -> e.getAnnotationValue(ANNOTATION_IS_MEDIA_DATA, false))
         .filter(e -> e.findAnnotation(ANNOTATION_CORE_MEDIA_TYPE).isPresent())
-        .forEach(
-            e -> {
-              String prefix =
-                  e.getName().substring(0, e.getName().length() - contentSuffix.length());
-              if (!prefix.isEmpty()) {
-                fieldNames.add(prefix);
-              }
-            });
+        .forEach(e -> {
+          String prefix = e.getName().substring(0, e.getName().length() - contentSuffix.length());
+          if (!prefix.isEmpty()) {
+            fieldNames.add(prefix);
+          }
+        });
     return fieldNames;
   }
 
@@ -181,14 +179,13 @@ public final class ApplicationHandlerHelper {
     Map<String, Object> keys = new HashMap<>();
     entity
         .keyElements()
-        .forEach(
-            keyElement -> {
-              String keyName = keyElement.getName();
-              Object value = data.get(keyName);
-              if (value != null) {
-                keys.put(keyName, value);
-              }
-            });
+        .forEach(keyElement -> {
+          String keyName = keyElement.getName();
+          Object value = data.get(keyName);
+          if (value != null) {
+            keys.put(keyName, value);
+          }
+        });
     return keys;
   }
 
@@ -212,9 +209,8 @@ public final class ApplicationHandlerHelper {
           } else {
             // For inline type: extract prefixed fields from parent entity
             getInlineAttachmentPrefix(path.target().type(), element.getName())
-                .ifPresent(
-                    prefix ->
-                        resultList.add(extractInlineAttachment(path.target().values(), prefix)));
+                .ifPresent(prefix ->
+                    resultList.add(extractInlineAttachment(path.target().values(), prefix)));
           }
         };
 
@@ -234,13 +230,12 @@ public final class ApplicationHandlerHelper {
       Map<String, Object> parentValues, String prefix) {
     Attachments attachment = Attachments.create();
     String prefixWithUnderscore = prefix + "_";
-    parentValues.forEach(
-        (key, value) -> {
-          if (key.startsWith(prefixWithUnderscore)) {
-            String logicalName = key.substring(prefixWithUnderscore.length());
-            attachment.put(logicalName, value);
-          }
-        });
+    parentValues.forEach((key, value) -> {
+      if (key.startsWith(prefixWithUnderscore)) {
+        String logicalName = key.substring(prefixWithUnderscore.length());
+        attachment.put(logicalName, value);
+      }
+    });
     // Store the inline prefix so we can match later
     attachment.put(INLINE_PREFIX_MARKER, prefix);
     return attachment;
@@ -248,11 +243,10 @@ public final class ApplicationHandlerHelper {
 
   public static boolean areKeysInData(Map<String, Object> keys, CdsData data) {
     return keys.entrySet().stream()
-        .allMatch(
-            entry -> {
-              Object keyInData = data.get(entry.getKey());
-              return nonNull(keyInData) && keyInData.equals(entry.getValue());
-            });
+        .allMatch(entry -> {
+          Object keyInData = data.get(entry.getKey());
+          return nonNull(keyInData) && keyInData.equals(entry.getValue());
+        });
   }
 
   /**

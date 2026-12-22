@@ -117,9 +117,8 @@ public class UpdateAttachmentsHandler implements EventHandler {
 
       boolean existsInRequest =
           requestAttachments.stream()
-              .anyMatch(
-                  requestAttachment ->
-                      ApplicationHandlerHelper.areKeysInData(keys, requestAttachment));
+              .anyMatch(requestAttachment ->
+                  ApplicationHandlerHelper.areKeysInData(keys, requestAttachment));
 
       if (!existsInRequest && dbAttachment.getContentId() != null) {
         attachmentService.markAttachmentAsDeleted(

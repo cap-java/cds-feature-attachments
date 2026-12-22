@@ -75,10 +75,8 @@ class AttachmentValidationHelperTest {
 
       // MediaTypeResolver returns empty map = no entity has the annotation
       resolver
-          .when(
-              () ->
-                  MediaTypeResolver.getAcceptableMediaTypesFromEntity(
-                      any(CdsModel.class), anyList()))
+          .when(() ->
+              MediaTypeResolver.getAcceptableMediaTypesFromEntity(any(CdsModel.class), anyList()))
           .thenReturn(Map.of());
 
       // Verify that AttachmentDataExtractor is never called (early return)
@@ -104,10 +102,8 @@ class AttachmentValidationHelperTest {
       helper.when(() -> ApplicationHandlerHelper.isDirectMediaEntity(entity)).thenReturn(true);
 
       resolver
-          .when(
-              () ->
-                  MediaTypeResolver.getAcceptableMediaTypesFromEntity(
-                      any(CdsModel.class), anyList()))
+          .when(() ->
+              MediaTypeResolver.getAcceptableMediaTypesFromEntity(any(CdsModel.class), anyList()))
           .thenReturn(allowed);
 
       extractor
@@ -142,10 +138,8 @@ class AttachmentValidationHelperTest {
       setupMockCascader(entity, runtime.getCdsModel(), !isDirectMediaEntity);
 
       resolver
-          .when(
-              () ->
-                  MediaTypeResolver.getAcceptableMediaTypesFromEntity(
-                      any(CdsModel.class), anyList()))
+          .when(() ->
+              MediaTypeResolver.getAcceptableMediaTypesFromEntity(any(CdsModel.class), anyList()))
           .thenReturn(allowed);
 
       extractor
@@ -187,10 +181,8 @@ class AttachmentValidationHelperTest {
       setupMockCascader(entity, runtime.getCdsModel(), !isDirectMediaEntity);
 
       resolver
-          .when(
-              () ->
-                  MediaTypeResolver.getAcceptableMediaTypesFromEntity(
-                      any(CdsModel.class), anyList()))
+          .when(() ->
+              MediaTypeResolver.getAcceptableMediaTypesFromEntity(any(CdsModel.class), anyList()))
           .thenReturn(allowed);
 
       extractor

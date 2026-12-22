@@ -96,19 +96,17 @@ final class DraftOdataRequestValidationWithTestHandlerTest extends DraftOdataReq
     var deleteEvents =
         serviceHandler.getEventContextForEvent(AttachmentService.EVENT_MARK_ATTACHMENT_AS_DELETED);
     assertThat(deleteEvents).hasSize(2);
-    deleteEvents.forEach(
-        event -> {
-          var deleteContext = (AttachmentMarkAsDeletedEventContext) event.context();
-          assertThat(deleteContext.getContentId()).isNotEmpty();
-          var createEventFound =
-              createEvents.stream()
-                  .anyMatch(
-                      createEvent -> {
-                        var createContext = (AttachmentCreateEventContext) createEvent.context();
-                        return createContext.getContentId().equals(deleteContext.getContentId());
-                      });
-          assertThat(createEventFound).isTrue();
-        });
+    deleteEvents.forEach(event -> {
+      var deleteContext = (AttachmentMarkAsDeletedEventContext) event.context();
+      assertThat(deleteContext.getContentId()).isNotEmpty();
+      var createEventFound =
+          createEvents.stream()
+              .anyMatch(createEvent -> {
+                var createContext = (AttachmentCreateEventContext) createEvent.context();
+                return createContext.getContentId().equals(deleteContext.getContentId());
+              });
+      assertThat(createEventFound).isTrue();
+    });
   }
 
   @Override
@@ -129,11 +127,10 @@ final class DraftOdataRequestValidationWithTestHandlerTest extends DraftOdataReq
         AttachmentService.EVENT_CREATE_ATTACHMENT, AttachmentService.EVENT_READ_ATTACHMENT);
     var deleteEvents =
         serviceHandler.getEventContextForEvent(AttachmentService.EVENT_MARK_ATTACHMENT_AS_DELETED);
-    deleteEvents.forEach(
-        e -> {
-          var ctx = (AttachmentMarkAsDeletedEventContext) e.context();
-          logger.info("DELETE EVENT contentId={}", ctx.getContentId());
-        });
+    deleteEvents.forEach(e -> {
+      var ctx = (AttachmentMarkAsDeletedEventContext) e.context();
+      logger.info("DELETE EVENT contentId={}", ctx.getContentId());
+    });
     assertThat(deleteEvents).hasSize(2);
     verifyDeleteEventContainsContentId(deleteEvents, attachmentContentId);
     verifyDeleteEventContainsContentId(deleteEvents, attachmentEntityContentId);
@@ -167,18 +164,16 @@ final class DraftOdataRequestValidationWithTestHandlerTest extends DraftOdataReq
         serviceHandler.getEventContextForEvent(AttachmentService.EVENT_MARK_ATTACHMENT_AS_DELETED);
     assertThat(createEvents).hasSize(2);
     assertThat(deleteEvents).hasSize(2);
-    deleteEvents.forEach(
-        event -> {
-          var deleteContext = (AttachmentMarkAsDeletedEventContext) event.context();
-          var createEventFound =
-              createEvents.stream()
-                  .anyMatch(
-                      createEvent -> {
-                        var createContext = (AttachmentCreateEventContext) createEvent.context();
-                        return createContext.getContentId().equals(deleteContext.getContentId());
-                      });
-          assertThat(createEventFound).isTrue();
-        });
+    deleteEvents.forEach(event -> {
+      var deleteContext = (AttachmentMarkAsDeletedEventContext) event.context();
+      var createEventFound =
+          createEvents.stream()
+              .anyMatch(createEvent -> {
+                var createContext = (AttachmentCreateEventContext) createEvent.context();
+                return createContext.getContentId().equals(deleteContext.getContentId());
+              });
+      assertThat(createEventFound).isTrue();
+    });
   }
 
   private void awaitNumberOfExpectedEvents(int expectedEvents) {
@@ -186,63 +181,59 @@ final class DraftOdataRequestValidationWithTestHandlerTest extends DraftOdataReq
         .atMost(60, TimeUnit.SECONDS)
         .pollDelay(1, TimeUnit.SECONDS)
         .pollInterval(2, TimeUnit.SECONDS)
-        .until(
-            () -> {
-              var eventCalls = serviceHandler.getEventContext().size();
-              logger.info(
-                  "Waiting for expected size '{}' in handler context, was '{}'",
-                  expectedEvents,
-                  eventCalls);
-              var numberMatch = eventCalls >= expectedEvents;
-              if (!numberMatch) {
-                serviceHandler.getEventContext().forEach(event -> logger.info("Event: {}", event));
-              }
-              return numberMatch;
-            });
+        .until(() -> {
+          var eventCalls = serviceHandler.getEventContext().size();
+          logger.info(
+              "Waiting for expected size '{}' in handler context, was '{}'",
+              expectedEvents,
+              eventCalls);
+          var numberMatch = eventCalls >= expectedEvents;
+          if (!numberMatch) {
+            serviceHandler.getEventContext().forEach(event -> logger.info("Event: {}", event));
+          }
+          return numberMatch;
+        });
   }
 
   private void verifyCreateEventFound(List<EventContextHolder> createEvents, String newContent) {
     var eventContentFound =
         createEvents.stream()
-            .anyMatch(
-                event -> {
-                  var createContext = (AttachmentCreateEventContext) event.context();
-                  try {
-                    return Arrays.equals(
-                        createContext.getData().getContent().readAllBytes(),
-                        newContent.getBytes(StandardCharsets.UTF_8));
-                  } catch (IOException e) {
-                    throw new RuntimeException(e);
-                  }
-                });
+            .anyMatch(event -> {
+              var createContext = (AttachmentCreateEventContext) event.context();
+              try {
+                return Arrays.equals(
+                    createContext.getData().getContent().readAllBytes(),
+                    newContent.getBytes(StandardCharsets.UTF_8));
+              } catch (IOException e) {
+                throw new RuntimeException(e);
+              }
+            });
     assertThat(eventContentFound).isTrue();
   }
 
   private boolean isAttachmentContentFoundInCreateEvent(
       List<EventContextHolder> createEvents, String newAttachmentContent) {
     return createEvents.stream()
-        .anyMatch(
-            event -> {
-              var createContext = (AttachmentCreateEventContext) event.context();
-              try {
-                return Arrays.equals(
-                    createContext.getData().getContent().readAllBytes(),
-                    newAttachmentContent.getBytes(StandardCharsets.UTF_8));
-              } catch (IOException e) {
-                throw new RuntimeException(e);
-              }
-            });
+        .anyMatch(event -> {
+          var createContext = (AttachmentCreateEventContext) event.context();
+          try {
+            return Arrays.equals(
+                createContext.getData().getContent().readAllBytes(),
+                newAttachmentContent.getBytes(StandardCharsets.UTF_8));
+          } catch (IOException e) {
+            throw new RuntimeException(e);
+          }
+        });
   }
 
   private void verifyDeleteEventContainsContentId(
       List<EventContextHolder> deleteEvents, String contentId) {
     var eventFound =
         deleteEvents.stream()
-            .anyMatch(
-                event -> {
-                  var deleteContext = (AttachmentMarkAsDeletedEventContext) event.context();
-                  return deleteContext.getContentId().equals(contentId);
-                });
+            .anyMatch(event -> {
+              var deleteContext = (AttachmentMarkAsDeletedEventContext) event.context();
+              return deleteContext.getContentId().equals(contentId);
+            });
     assertThat(eventFound).isTrue();
   }
 

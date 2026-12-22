@@ -434,12 +434,11 @@ class UpdateAttachmentsHandlerTest {
     attachment2.setContent(mock(InputStream.class));
     CqnUpdate update =
         Update.entity(Attachment_.class)
-            .where(
-                attachment ->
-                    attachment
-                        .ID()
-                        .eq(attachment1.getId())
-                        .or(attachment.ID().eq(attachment2.getId())));
+            .where(attachment ->
+                attachment
+                    .ID()
+                    .eq(attachment1.getId())
+                    .or(attachment.ID().eq(attachment2.getId())));
     var serviceEntity = runtime.getCdsModel().findEntity(Attachment_.CDS_NAME).orElseThrow();
     mockTargetInUpdateContext(serviceEntity, update);
     when(attachmentsReader.readAttachments(any(), any(), any(CqnFilterableStatement.class)))
@@ -536,8 +535,8 @@ class UpdateAttachmentsHandlerTest {
 
   private String getRefString(String key, String value) {
     return """
-        {"ref":["%s"]},"=",{"val":"%s"}
-        """
+    {"ref":["%s"]},"=",{"val":"%s"}
+    """
         .formatted(key, value)
         .replace(" ", "")
         .replace("\n", "");
@@ -545,8 +544,8 @@ class UpdateAttachmentsHandlerTest {
 
   private String getOrCondition(String key1, String key2) {
     return """
-        [{"ref":["ID"]},"=",{"val":"%s"},"or",{"ref":["ID"]},"=",{"val":"%s"}]
-        """
+    [{"ref":["ID"]},"=",{"val":"%s"},"or",{"ref":["ID"]},"=",{"val":"%s"}]
+    """
         .formatted(key1, key2)
         .replace(" ", "")
         .replace("\n", "");

@@ -47,17 +47,14 @@ public final class MediaTypeResolver {
     entity
         .elements()
         .filter(e -> e.getName().endsWith(CONTENT_SUFFIX))
-        .forEach(
-            e ->
-                e.findAnnotation(ACCEPTABLE_MEDIA_TYPES_ANNOTATION)
-                    .map(a -> objectMapper.convertValue(a.getValue(), STRING_LIST_TYPE_REF))
-                    .ifPresent(
-                        types -> {
-                          String prefix =
-                              e.getName()
-                                  .substring(0, e.getName().length() - CONTENT_SUFFIX.length());
-                          result.put(entityName + "#" + prefix, types);
-                        }));
+        .forEach(e ->
+            e.findAnnotation(ACCEPTABLE_MEDIA_TYPES_ANNOTATION)
+                .map(a -> objectMapper.convertValue(a.getValue(), STRING_LIST_TYPE_REF))
+                .ifPresent(types -> {
+                  String prefix =
+                      e.getName().substring(0, e.getName().length() - CONTENT_SUFFIX.length());
+                  result.put(entityName + "#" + prefix, types);
+                }));
     return result;
   }
 
