@@ -82,13 +82,12 @@ public class DraftPatchAttachmentsHandler implements EventHandler {
             Map<String, Object> parentKeys = path.target().keys();
             existingAttachments =
                 result.listOf(Attachments.class).stream()
-                    .map(
-                        raw -> {
-                          Attachments extracted =
-                              ApplicationHandlerHelper.extractInlineAttachment(raw, prefix);
-                          parentKeys.forEach(extracted::putIfAbsent);
-                          return extracted;
-                        })
+                    .map(raw -> {
+                      Attachments extracted =
+                          ApplicationHandlerHelper.extractInlineAttachment(raw, prefix);
+                      parentKeys.forEach(extracted::putIfAbsent);
+                      return extracted;
+                    })
                     .toList();
           } else {
             existingAttachments = result.listOf(Attachments.class);

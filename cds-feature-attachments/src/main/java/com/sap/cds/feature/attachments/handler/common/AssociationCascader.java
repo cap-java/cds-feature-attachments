@@ -121,10 +121,9 @@ public class AssociationCascader {
     Map<String, CdsEntity> associations =
         entity
             .elements()
-            .filter(
-                element ->
-                    element.getType().isAssociation()
-                        && element.getType().as(CdsAssociationType.class).isComposition())
+            .filter(element ->
+                element.getType().isAssociation()
+                    && element.getType().as(CdsAssociationType.class).isComposition())
             .collect(
                 Collectors.toMap(
                     CdsElementDefinition::getName,

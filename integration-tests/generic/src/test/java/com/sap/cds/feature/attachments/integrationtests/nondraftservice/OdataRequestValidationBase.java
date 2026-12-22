@@ -123,12 +123,11 @@ abstract class OdataRequestValidationBase {
 
     assertThat(responseItem.getAttachments()).hasSameSizeAs(item.getAttachments());
     assertThat(responseItem.getAttachments())
-        .allSatisfy(
-            attachment -> {
-              assertThat(attachment.getContent()).isNull();
-              assertThat(attachment.get("content@mediaContentType")).isNull();
-              assertThat(attachment.getContentId()).isNull();
-            });
+        .allSatisfy(attachment -> {
+          assertThat(attachment.getContent()).isNull();
+          assertThat(attachment.get("content@mediaContentType")).isNull();
+          assertThat(attachment.getContentId()).isNull();
+        });
     verifyNoAttachmentEventsCalled();
   }
 
@@ -207,12 +206,11 @@ abstract class OdataRequestValidationBase {
 
     assertThat(responseItem.getAttachments()).hasSameSizeAs(item.getAttachments());
     assertThat(responseItem.getAttachments())
-        .allSatisfy(
-            attachment -> {
-              assertThat(attachment.getContent()).isNull();
-              assertThat(attachment.get("content@mediaContentType")).isNull();
-              assertThat(attachment.getContentId()).isNull();
-            });
+        .allSatisfy(attachment -> {
+          assertThat(attachment.getContent()).isNull();
+          assertThat(attachment.get("content@mediaContentType")).isNull();
+          assertThat(attachment.getContentId()).isNull();
+        });
     verifyNoAttachmentEventsCalled();
   }
 
@@ -240,12 +238,11 @@ abstract class OdataRequestValidationBase {
     assertThat(responseItem.getAttachments()).hasSize(1);
     assertThat(responseItem.getAttachments())
         .first()
-        .satisfies(
-            attachment -> {
-              assertThat(attachment.getContent()).isNull();
-              assertThat(attachment.get("content@mediaContentType")).isNull();
-              assertThat(attachment.getContentId()).isNull();
-            });
+        .satisfies(attachment -> {
+          assertThat(attachment.getContent()).isNull();
+          assertThat(attachment.get("content@mediaContentType")).isNull();
+          assertThat(attachment.getContentId()).isNull();
+        });
     verifySingleDeletionEvent(itemAttachmentAfterChange.getContentId());
   }
 
@@ -356,12 +353,11 @@ abstract class OdataRequestValidationBase {
 
     assertThat(responseItem.getAttachmentEntities()).hasSameSizeAs(item.getAttachmentEntities());
     assertThat(responseItem.getAttachmentEntities())
-        .allSatisfy(
-            attachment -> {
-              assertThat(attachment.getContent()).isNull();
-              assertThat(attachment.get("content@mediaContentType")).isNull();
-              assertThat(attachment.getContentId()).isNull();
-            });
+        .allSatisfy(attachment -> {
+          assertThat(attachment.getContent()).isNull();
+          assertThat(attachment.get("content@mediaContentType")).isNull();
+          assertThat(attachment.getContentId()).isNull();
+        });
     verifyNoAttachmentEventsCalled();
   }
 
@@ -669,23 +665,21 @@ abstract class OdataRequestValidationBase {
     assertThat(selectedRoot.getAttachments())
         .hasSize(1)
         .first()
-        .satisfies(
-            attachment -> {
-              assertThat(attachment.getId()).isNotEmpty();
-              assertThat(attachment.getFileName())
-                  .isEqualTo(serviceRoot.getAttachments().get(0).getFileName());
-              assertThat(attachment.getMimeType())
-                  .isEqualTo(serviceRoot.getAttachments().get(0).getMimeType());
-            });
+        .satisfies(attachment -> {
+          assertThat(attachment.getId()).isNotEmpty();
+          assertThat(attachment.getFileName())
+              .isEqualTo(serviceRoot.getAttachments().get(0).getFileName());
+          assertThat(attachment.getMimeType())
+              .isEqualTo(serviceRoot.getAttachments().get(0).getMimeType());
+        });
     assertThat(selectedRoot.getItems())
         .hasSize(2)
         .first()
-        .satisfies(
-            item -> {
-              assertThat(item.getId()).isNotEmpty();
-              assertThat(item.getTitle()).isEqualTo(serviceRoot.getItems().get(0).getTitle());
-              assertThat(item.getAttachments()).hasSize(2);
-            });
+        .satisfies(item -> {
+          assertThat(item.getId()).isNotEmpty();
+          assertThat(item.getTitle()).isEqualTo(serviceRoot.getItems().get(0).getTitle());
+          assertThat(item.getAttachments()).hasSize(2);
+        });
     assertThat(selectedRoot.getItems().get(1).getId()).isNotEmpty();
     assertThat(selectedRoot.getItems().get(1).getTitle())
         .isEqualTo(serviceRoot.getItems().get(1).getTitle());
@@ -728,10 +722,9 @@ abstract class OdataRequestValidationBase {
       Roots selectedRoot, Attachments itemAttachment, ResultMatcher matcher) throws Exception {
     var selectedItem =
         selectedRoot.getItems().stream()
-            .filter(
-                item ->
-                    item.getAttachments().stream()
-                        .anyMatch(attach -> attach.getId().equals(itemAttachment.getId())))
+            .filter(item ->
+                item.getAttachments().stream()
+                    .anyMatch(attach -> attach.getId().equals(itemAttachment.getId())))
             .findAny()
             .orElseThrow();
     var url =

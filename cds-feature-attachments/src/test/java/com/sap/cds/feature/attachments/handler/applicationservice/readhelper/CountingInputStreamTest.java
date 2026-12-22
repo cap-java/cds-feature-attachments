@@ -90,12 +90,11 @@ class CountingInputStreamTest {
     var delegate = new ByteArrayInputStream(data);
     var cut = new CountingInputStream(delegate, "10");
 
-    assertDoesNotThrow(
-        () -> {
-          while (cut.read() != -1) {
-            // read all bytes
-          }
-        });
+    assertDoesNotThrow(() -> {
+      while (cut.read() != -1) {
+        // read all bytes
+      }
+    });
     assertThat(cut.isLimitExceeded()).isFalse();
   }
 
@@ -105,12 +104,11 @@ class CountingInputStreamTest {
     var delegate = new ByteArrayInputStream(data);
     var cut = new CountingInputStream(delegate, "5");
 
-    assertDoesNotThrow(
-        () -> {
-          while (cut.read() != -1) {
-            // read all bytes
-          }
-        });
+    assertDoesNotThrow(() -> {
+      while (cut.read() != -1) {
+        // read all bytes
+      }
+    });
     assertThat(cut.isLimitExceeded()).isFalse();
   }
 
@@ -217,14 +215,13 @@ class CountingInputStreamTest {
     var delegate = new ByteArrayInputStream(data);
     var cut = new CountingInputStream(delegate, "2KB"); // 2000 bytes limit
 
-    assertDoesNotThrow(
-        () -> {
-          byte[] buffer = new byte[1024];
-          int bytesRead;
-          while ((bytesRead = cut.read(buffer)) != -1) {
-            assertThat(bytesRead).isPositive(); // use value to satisfy SpotBugs
-          }
-        });
+    assertDoesNotThrow(() -> {
+      byte[] buffer = new byte[1024];
+      int bytesRead;
+      while ((bytesRead = cut.read(buffer)) != -1) {
+        assertThat(bytesRead).isPositive(); // use value to satisfy SpotBugs
+      }
+    });
   }
 
   @Test
@@ -303,10 +300,9 @@ class CountingInputStreamTest {
   @Test
   void close_withNullDelegate_doesNotThrow() {
     // CountingInputStream.close() guards against null delegate
-    assertDoesNotThrow(
-        () -> {
-          var cut = new CountingInputStream(null, "100");
-          cut.close();
-        });
+    assertDoesNotThrow(() -> {
+      var cut = new CountingInputStream(null, "100");
+      cut.close();
+    });
   }
 }

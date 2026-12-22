@@ -67,11 +67,10 @@ public final class MediaTypeService {
     }
 
     return normalizedTypes.stream()
-        .anyMatch(
-            type ->
-                type.endsWith("/*")
-                    ? baseMimeType.startsWith(type.substring(0, type.length() - 1))
-                    : baseMimeType.equals(type));
+        .anyMatch(type ->
+            type.endsWith("/*")
+                ? baseMimeType.startsWith(type.substring(0, type.length() - 1))
+                : baseMimeType.equals(type));
   }
 
   private static String fallbackToDefaultMimeType(String fileName) {

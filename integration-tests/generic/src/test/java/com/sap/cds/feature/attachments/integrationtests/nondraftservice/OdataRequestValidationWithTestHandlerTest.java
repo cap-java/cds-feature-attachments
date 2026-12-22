@@ -102,14 +102,13 @@ final class OdataRequestValidationWithTestHandlerTest extends OdataRequestValida
     assertThat(createEvent)
         .hasSize(1)
         .first()
-        .satisfies(
-            event -> {
-              assertThat(event.context()).isInstanceOf(AttachmentCreateEventContext.class);
-              var createContext = (AttachmentCreateEventContext) event.context();
-              assertThat(createContext.getContentId()).isEqualTo(contentId);
-              assertThat(createContext.getData().getContent().readAllBytes())
-                  .isEqualTo(content.getBytes(StandardCharsets.UTF_8));
-            });
+        .satisfies(event -> {
+          assertThat(event.context()).isInstanceOf(AttachmentCreateEventContext.class);
+          var createContext = (AttachmentCreateEventContext) event.context();
+          assertThat(createContext.getContentId()).isEqualTo(contentId);
+          assertThat(createContext.getData().getContent().readAllBytes())
+              .isEqualTo(content.getBytes(StandardCharsets.UTF_8));
+        });
   }
 
   @Override
@@ -129,10 +128,9 @@ final class OdataRequestValidationWithTestHandlerTest extends OdataRequestValida
         !resultContentId.equals(toBeDeletedContentId)
             ? toBeDeletedContentId
             : createEvents.stream()
-                .filter(
-                    event ->
-                        !resultContentId.equals(
-                            ((AttachmentCreateEventContext) event.context()).getContentId()))
+                .filter(event ->
+                    !resultContentId.equals(
+                        ((AttachmentCreateEventContext) event.context()).getContentId()))
                 .findFirst()
                 .orElseThrow()
                 .context()
@@ -140,11 +138,10 @@ final class OdataRequestValidationWithTestHandlerTest extends OdataRequestValida
 
     var eventFound =
         deleteEvents.stream()
-            .anyMatch(
-                event ->
-                    ((AttachmentMarkAsDeletedEventContext) event.context())
-                        .getContentId()
-                        .equals(deleteContentId));
+            .anyMatch(event ->
+                ((AttachmentMarkAsDeletedEventContext) event.context())
+                    .getContentId()
+                    .equals(deleteContentId));
     assertThat(eventFound).isTrue();
   }
 
@@ -158,14 +155,13 @@ final class OdataRequestValidationWithTestHandlerTest extends OdataRequestValida
     assertThat(deleteEvents)
         .hasSize(1)
         .first()
-        .satisfies(
-            event -> {
-              assertThat(event.context()).isInstanceOf(AttachmentMarkAsDeletedEventContext.class);
-              var deleteContext = (AttachmentMarkAsDeletedEventContext) event.context();
-              assertThat(deleteContext.getContentId()).isEqualTo(contentId);
-              assertThat(deleteContext.getDeletionUserInfo().getName()).isEqualTo("anonymous");
-              assertThat(deleteContext.getDeletionUserInfo().getIsSystemUser()).isFalse();
-            });
+        .satisfies(event -> {
+          assertThat(event.context()).isInstanceOf(AttachmentMarkAsDeletedEventContext.class);
+          var deleteContext = (AttachmentMarkAsDeletedEventContext) event.context();
+          assertThat(deleteContext.getContentId()).isEqualTo(contentId);
+          assertThat(deleteContext.getDeletionUserInfo().getName()).isEqualTo("anonymous");
+          assertThat(deleteContext.getDeletionUserInfo().getIsSystemUser()).isFalse();
+        });
   }
 
   @Override
@@ -177,12 +173,11 @@ final class OdataRequestValidationWithTestHandlerTest extends OdataRequestValida
     assertThat(readContext)
         .hasSize(1)
         .first()
-        .satisfies(
-            event -> {
-              assertThat(event.event()).isEqualTo(AttachmentService.EVENT_READ_ATTACHMENT);
-              assertThat(((AttachmentReadEventContext) event.context()).getContentId())
-                  .isEqualTo(contentId);
-            });
+        .satisfies(event -> {
+          assertThat(event.event()).isEqualTo(AttachmentService.EVENT_READ_ATTACHMENT);
+          assertThat(((AttachmentReadEventContext) event.context()).getContentId())
+              .isEqualTo(contentId);
+        });
   }
 
   @Override
@@ -216,11 +211,10 @@ final class OdataRequestValidationWithTestHandlerTest extends OdataRequestValida
       String contentId, List<EventContextHolder> createEvents) {
     assertThat(
             createEvents.stream()
-                .anyMatch(
-                    event ->
-                        ((AttachmentCreateEventContext) event.context())
-                            .getContentId()
-                            .equals(contentId)))
+                .anyMatch(event ->
+                    ((AttachmentCreateEventContext) event.context())
+                        .getContentId()
+                        .equals(contentId)))
         .isTrue();
   }
 
@@ -228,18 +222,17 @@ final class OdataRequestValidationWithTestHandlerTest extends OdataRequestValida
     Awaitility.await()
         .atMost(30, TimeUnit.SECONDS)
         .pollDelay(1, TimeUnit.SECONDS)
-        .until(
-            () -> {
-              var eventCalls = serviceHandler.getEventContext().size();
-              logger.debug(
-                  "Waiting for expected size '{}' in handler context, was '{}'",
-                  expectedSize,
-                  eventCalls);
-              var numberMatch = eventCalls >= expectedSize;
-              if (!numberMatch) {
-                serviceHandler.getEventContext().forEach(event -> logger.info("Event: {}", event));
-              }
-              return numberMatch;
-            });
+        .until(() -> {
+          var eventCalls = serviceHandler.getEventContext().size();
+          logger.debug(
+              "Waiting for expected size '{}' in handler context, was '{}'",
+              expectedSize,
+              eventCalls);
+          var numberMatch = eventCalls >= expectedSize;
+          if (!numberMatch) {
+            serviceHandler.getEventContext().forEach(event -> logger.info("Event: {}", event));
+          }
+          return numberMatch;
+        });
   }
 }

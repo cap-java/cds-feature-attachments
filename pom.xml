@@ -375,6 +375,7 @@
           <java>
             <googleJavaFormat>
               <style>GOOGLE</style>
+              <version>2.0.0</version>
             </googleJavaFormat>
             <licenseHeader>
               <content>/*

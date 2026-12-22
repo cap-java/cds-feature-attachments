@@ -46,100 +46,92 @@ public class AzureClient implements OSClient {
   @Override
   public Future<Void> uploadContent(
       InputStream content, String completeFileName, String contentType) {
-    return executor.submit(
-        () -> {
-          BlockBlobClient blockBlobClient =
-              this.blobContainerClient.getBlobClient(completeFileName).getBlockBlobClient();
-          // We upload the file here using an outputStream as documented here
-          // https://javadoc.io/static/com.azure/azure-storage-blob/12.32.0-beta.1/com/azure/storage/blob/specialized/BlockBlobClient.html#getBlobOutputStream()
-          // using buffers of 8KB.
-          // Create the outputStream in a try-with-resources block to ensure it is closed properly.
-          try (BlobOutputStream outputStream = blockBlobClient.getBlobOutputStream()) {
-            byte[] buffer = new byte[8192]; // 8KB buffer
-            int bytesRead;
-            while ((bytesRead = content.read(buffer)) != -1) {
-              outputStream.write(buffer, 0, bytesRead);
-            }
-          } catch (Exception e) {
-            throw new ObjectStoreServiceException(
-                "Failed to upload file to the Azure Object Store", e);
-          }
-          return null;
-        });
+    return executor.submit(() -> {
+      BlockBlobClient blockBlobClient =
+          this.blobContainerClient.getBlobClient(completeFileName).getBlockBlobClient();
+      // We upload the file here using an outputStream as documented here
+      // https://javadoc.io/static/com.azure/azure-storage-blob/12.32.0-beta.1/com/azure/storage/blob/specialized/BlockBlobClient.html#getBlobOutputStream()
+      // using buffers of 8KB.
+      // Create the outputStream in a try-with-resources block to ensure it is closed properly.
+      try (BlobOutputStream outputStream = blockBlobClient.getBlobOutputStream()) {
+        byte[] buffer = new byte[8192]; // 8KB buffer
+        int bytesRead;
+        while ((bytesRead = content.read(buffer)) != -1) {
+          outputStream.write(buffer, 0, bytesRead);
+        }
+      } catch (Exception e) {
+        throw new ObjectStoreServiceException("Failed to upload file to the Azure Object Store", e);
+      }
+      return null;
+    });
   }
 
   @Override
   public Future<Void> deleteContent(String completeFileName) {
-    return executor.submit(
-        () -> {
-          BlobClient blobClient = this.blobContainerClient.getBlobClient(completeFileName);
-          try {
-            blobClient.delete();
-          } catch (RuntimeException e) {
-            throw new ObjectStoreServiceException(
-                "Failed to delete file from the Azure Object Store", e);
-          }
-          return null;
-        });
+    return executor.submit(() -> {
+      BlobClient blobClient = this.blobContainerClient.getBlobClient(completeFileName);
+      try {
+        blobClient.delete();
+      } catch (RuntimeException e) {
+        throw new ObjectStoreServiceException(
+            "Failed to delete file from the Azure Object Store", e);
+      }
+      return null;
+    });
   }
 
   @Override
   public Future<InputStream> readContent(String completeFileName) {
-    return executor.submit(
-        () -> {
-          BlobClient blobClient = this.blobContainerClient.getBlobClient(completeFileName);
-          try {
-            return blobClient.openInputStream();
-          } catch (RuntimeException e) {
-            throw new ObjectStoreServiceException(
-                "Failed to read file from the Azure Object Store", e);
-          }
-        });
+    return executor.submit(() -> {
+      BlobClient blobClient = this.blobContainerClient.getBlobClient(completeFileName);
+      try {
+        return blobClient.openInputStream();
+      } catch (RuntimeException e) {
+        throw new ObjectStoreServiceException("Failed to read file from the Azure Object Store", e);
+      }
+    });
   }
 
   @Override
   public Future<Void> deleteContentByPrefix(String prefix) {
-    return executor.submit(
-        () -> {
-          try {
-            ListBlobsOptions options = new ListBlobsOptions().setPrefix(prefix);
-            int batchSize = 1000;
-            List<String> batch = new ArrayList<>(batchSize);
-            for (BlobItem blobItem : blobContainerClient.listBlobs(options, null)) {
-              batch.add(blobItem.getName());
-              if (batch.size() >= batchSize) {
-                deleteBatch(batch);
-                batch.clear();
-              }
-            }
-            if (!batch.isEmpty()) {
-              deleteBatch(batch);
-            }
-          } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new ObjectStoreServiceException(
-                "Interrupted while deleting objects by prefix from the Azure Object Store", e);
-          } catch (ExecutionException e) {
-            throw new ObjectStoreServiceException(
-                "Failed to delete objects by prefix from the Azure Object Store", e);
-          } catch (RuntimeException e) {
-            throw new ObjectStoreServiceException(
-                "Failed to delete objects by prefix from the Azure Object Store", e);
+    return executor.submit(() -> {
+      try {
+        ListBlobsOptions options = new ListBlobsOptions().setPrefix(prefix);
+        int batchSize = 1000;
+        List<String> batch = new ArrayList<>(batchSize);
+        for (BlobItem blobItem : blobContainerClient.listBlobs(options, null)) {
+          batch.add(blobItem.getName());
+          if (batch.size() >= batchSize) {
+            deleteBatch(batch);
+            batch.clear();
           }
-          return null;
-        });
+        }
+        if (!batch.isEmpty()) {
+          deleteBatch(batch);
+        }
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        throw new ObjectStoreServiceException(
+            "Interrupted while deleting objects by prefix from the Azure Object Store", e);
+      } catch (ExecutionException e) {
+        throw new ObjectStoreServiceException(
+            "Failed to delete objects by prefix from the Azure Object Store", e);
+      } catch (RuntimeException e) {
+        throw new ObjectStoreServiceException(
+            "Failed to delete objects by prefix from the Azure Object Store", e);
+      }
+      return null;
+    });
   }
 
   private void deleteBatch(List<String> blobNames) throws InterruptedException, ExecutionException {
     List<Future<Void>> deleteFutures =
         blobNames.stream()
-            .map(
-                name ->
-                    executor.submit(
-                        () -> {
-                          blobContainerClient.getBlobClient(name).delete();
-                          return (Void) null;
-                        }))
+            .map(name ->
+                executor.submit(() -> {
+                  blobContainerClient.getBlobClient(name).delete();
+                  return (Void) null;
+                }))
             .toList();
     for (Future<Void> f : deleteFutures) {
       f.get();
