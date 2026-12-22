@@ -29,9 +29,10 @@ jobs:
           scan_mode: FULL
 
   build-and-test:
-    uses: ./.github/workflows/pipeline.yml
+    uses: $/.github/workflows/pipeline.yml
     permissions:
       contents: read
+      id-token: write
       security-events: write
       actions: read
       packages: read
