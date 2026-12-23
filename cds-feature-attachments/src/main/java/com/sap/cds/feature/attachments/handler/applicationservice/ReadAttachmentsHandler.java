@@ -73,20 +73,22 @@ public class ReadAttachmentsHandler implements EventHandler {
   private final AsyncMalwareScanExecutor scanExecutor;
   private final PersistenceService persistenceService;
   private final AssociationCascader cascader;
-  private final boolean scanEnabled;
+  private boolean scanEnabled;
 
   public ReadAttachmentsHandler(
       AttachmentService attachmentService,
       AttachmentStatusValidator statusValidator,
       AsyncMalwareScanExecutor scanExecutor,
       PersistenceService persistenceService,
-      AssociationCascader cascader,
-      boolean scanEnabled) {
+      AssociationCascader cascader) {
     this.attachmentService = attachmentService;
     this.statusValidator = statusValidator;
     this.scanExecutor = scanExecutor;
     this.persistenceService = persistenceService;
     this.cascader = cascader;
+  }
+
+  public void setScanEnabled(boolean scanEnabled) {
     this.scanEnabled = scanEnabled;
   }
 

@@ -173,14 +173,15 @@ public class Registration implements CdsRuntimeConfiguration {
       EndTransactionMalwareScanRunner scanRunner =
           new EndTransactionMalwareScanRunner(
               null, null, new FieldAccessor.Composition(), malwareScanner, runtime);
-      configurer.eventHandler(
+      ReadAttachmentsHandler readAttachmentsHandler =
           new ReadAttachmentsHandler(
               attachmentService,
               new AttachmentStatusValidator(),
               scanRunner,
               persistenceService,
-              cascader,
-              scanEnabled));
+              cascader);
+      readAttachmentsHandler.setScanEnabled(scanEnabled);
+      configurer.eventHandler(readAttachmentsHandler);
     } else {
       logger.debug(
           "No application service is available. Application service event handlers will not be registered.");
