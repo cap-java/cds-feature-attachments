@@ -127,7 +127,7 @@ public class ReadAttachmentsHandler implements EventHandler {
                   nonNull(content)
                       ? () -> content
                       : () -> attachmentService.readAttachment(attachment.getContentId());
-              return new LazyProxyInputStream(supplier, statusValidator, attachment.getStatus());
+              return new LazyProxyInputStream(supplier);
             } else {
               return value;
             }

@@ -11,24 +11,16 @@ import org.slf4j.LoggerFactory;
 
 /**
  * The class {@link LazyProxyInputStream} is a lazy proxy for an {@link InputStream}. The class is
- * used to create a proxy for an {@link InputStream} that is not yet available. Before the {@link
- * InputStream} is accessed, the status of the attachment is validated.
+ * used to create a proxy for an {@link InputStream} that is not yet available.
  */
 public class LazyProxyInputStream extends InputStream {
   private static final Logger logger = LoggerFactory.getLogger(LazyProxyInputStream.class);
 
   private final Supplier<InputStream> inputStreamSupplier;
-  private final AttachmentStatusValidator attachmentStatusValidator;
-  private final String status;
   private InputStream delegate;
 
-  public LazyProxyInputStream(
-      Supplier<InputStream> inputStreamSupplier,
-      AttachmentStatusValidator attachmentStatusValidator,
-      String status) {
+  public LazyProxyInputStream(Supplier<InputStream> inputStreamSupplier) {
     this.inputStreamSupplier = inputStreamSupplier;
-    this.attachmentStatusValidator = attachmentStatusValidator;
-    this.status = status;
   }
 
   @Override
@@ -58,8 +50,6 @@ public class LazyProxyInputStream extends InputStream {
   }
 
   private InputStream getDelegate() {
-    attachmentStatusValidator.rejectIfNotClean(status);
-
     if (delegate == null) {
       logger.debug("Creating delegate input stream");
       delegate = inputStreamSupplier.get();
