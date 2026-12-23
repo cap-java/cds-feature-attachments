@@ -4,10 +4,9 @@
 package com.sap.cds.feature.attachments.handler.applicationservice;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -24,7 +23,6 @@ import com.sap.cds.feature.attachments.generated.test.cds4j.unit.test.testservic
 import com.sap.cds.feature.attachments.generated.test.cds4j.unit.test.testservice.RootTable;
 import com.sap.cds.feature.attachments.generated.test.cds4j.unit.test.testservice.RootTable_;
 import com.sap.cds.feature.attachments.handler.applicationservice.readhelper.AttachmentStatusException;
-import com.sap.cds.feature.attachments.handler.applicationservice.readhelper.AttachmentStatusValidator;
 import com.sap.cds.feature.attachments.handler.applicationservice.readhelper.LazyProxyInputStream;
 import com.sap.cds.feature.attachments.handler.common.AssociationCascader;
 import com.sap.cds.feature.attachments.handler.common.FieldAccessor;
@@ -57,7 +55,6 @@ class ReadAttachmentsHandlerTest {
   private ReadAttachmentsHandler cut;
 
   private AttachmentService attachmentService;
-  private AttachmentStatusValidator attachmentStatusValidator;
   private CdsReadEventContext readEventContext;
   private AsyncMalwareScanExecutor asyncMalwareScanExecutor;
   private PersistenceService persistenceService;
@@ -70,13 +67,11 @@ class ReadAttachmentsHandlerTest {
   @BeforeEach
   void setup() {
     attachmentService = mock(AttachmentService.class);
-    attachmentStatusValidator = mock(AttachmentStatusValidator.class);
     asyncMalwareScanExecutor = mock(AsyncMalwareScanExecutor.class);
     persistenceService = mock(PersistenceService.class);
     cut =
         new ReadAttachmentsHandler(
             attachmentService,
-            attachmentStatusValidator,
             asyncMalwareScanExecutor,
             persistenceService,
             new AssociationCascader());
@@ -90,7 +85,7 @@ class ReadAttachmentsHandlerTest {
     var select = Select.from(RootTable_.class).columns(RootTable_::ID);
     mockEventContext(RootTable_.CDS_NAME, select);
 
-    assertDoesNotThrow(() -> cut.processBefore(readEventContext));
+    assertThatCode(() -> cut.processBefore(readEventContext)).doesNotThrowAnyException();
   }
 
   @Test
@@ -98,7 +93,7 @@ class ReadAttachmentsHandlerTest {
     var select = Select.from(Attachment_.class).columns(Attachment_::ID);
     mockEventContext(Attachment_.CDS_NAME, select);
 
-    assertDoesNotThrow(() -> cut.processBefore(readEventContext));
+    assertThatCode(() -> cut.processBefore(readEventContext)).doesNotThrowAnyException();
   }
 
   @Test
@@ -106,7 +101,7 @@ class ReadAttachmentsHandlerTest {
     var select = Select.from(EventItems_.class).columns(EventItems_::note);
     mockEventContext(EventItems_.CDS_NAME, select);
 
-    assertDoesNotThrow(() -> cut.processBefore(readEventContext));
+    assertThatCode(() -> cut.processBefore(readEventContext)).doesNotThrowAnyException();
   }
 
   @Test
@@ -114,29 +109,40 @@ class ReadAttachmentsHandlerTest {
     var testString = "test";
     try (var testStream = new ByteArrayInputStream(testString.getBytes(StandardCharsets.UTF_8))) {
 
+      var item1 = Items.create();
       var attachmentWithNullValueContent = Attachments.create();
       attachmentWithNullValueContent.setContentId("some ID");
       attachmentWithNullValueContent.setContent(null);
-      var item1 = Items.create();
+      attachmentWithNullValueContent.setStatus(StatusCode.CLEAN);
+      attachmentWithNullValueContent.setScannedAt(Instant.now());
       item1.setId("item id1");
       item1.setAttachments(List.of(attachmentWithNullValueContent));
+
+      var item2 = Items.create();
       var attachmentWithoutContentField = Attachments.create();
       attachmentWithoutContentField.setContentId("some ID");
-      var item2 = Items.create();
+      attachmentWithoutContentField.setStatus(StatusCode.CLEAN);
+      attachmentWithoutContentField.setScannedAt(Instant.now());
       item2.setId("item id2");
       item2.setAttachments(List.of(attachmentWithoutContentField));
+
       var item3 = Items.create();
       item3.setId("item id3");
+
+      var item4 = Items.create();
       var attachmentWithStreamAsContent = Attachments.create();
       attachmentWithStreamAsContent.setContentId("some ID");
       attachmentWithStreamAsContent.setContent(testStream);
-      var item4 = Items.create();
+      attachmentWithStreamAsContent.setStatus(StatusCode.CLEAN);
+      attachmentWithStreamAsContent.setScannedAt(Instant.now());
       item4.setId("item id4");
       item4.setAttachments(List.of(attachmentWithStreamAsContent));
+
+      var item5 = Items.create();
       var attachmentWithStreamContentButWithoutContentId = Attachments.create();
       var inputMock = mock(InputStream.class);
       attachmentWithStreamContentButWithoutContentId.setContent(inputMock);
-      var item5 = Items.create();
+      attachmentWithStreamContentButWithoutContentId.setStatus(StatusCode.CLEAN);
       item5.setId("item id5");
       item5.setAttachments(List.of(attachmentWithStreamContentButWithoutContentId));
       var root1 = RootTable.create();
@@ -192,13 +198,10 @@ class ReadAttachmentsHandlerTest {
     attachment.setContentId("some ID");
     attachment.setContent(null);
     attachment.setStatus(status);
-    doThrow(AttachmentStatusException.class)
-        .when(attachmentStatusValidator)
-        .rejectIfNotClean(status);
 
     List<CdsData> attachments = List.of(attachment);
-    assertThrows(
-        AttachmentStatusException.class, () -> cut.processAfter(readEventContext, attachments));
+    assertThatThrownBy(() -> cut.processAfter(readEventContext, attachments))
+        .isInstanceOf(AttachmentStatusException.class);
   }
 
   @Test
@@ -209,7 +212,8 @@ class ReadAttachmentsHandlerTest {
     attachment.setContent(mock(InputStream.class));
     attachment.setStatus(StatusCode.UNSCANNED);
 
-    cut.processAfter(readEventContext, List.of(attachment));
+    assertThatThrownBy(() ->
+            cut.processAfter(readEventContext, List.of(attachment))).isInstanceOf(AttachmentStatusException.class);
 
     verify(asyncMalwareScanExecutor)
         .scanAsync(
@@ -218,6 +222,7 @@ class ReadAttachmentsHandlerTest {
             new FieldAccessor.Composition());
   }
 
+  @DisplayName("unscanned attachments are scanned if no content is provided")
   @Test
   void scannerCalledForUnscannedAttachmentsIfNoContentProvided() {
     mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
@@ -226,7 +231,8 @@ class ReadAttachmentsHandlerTest {
     attachment.setContent(null);
     attachment.setStatus(StatusCode.UNSCANNED);
 
-    cut.processAfter(readEventContext, List.of(attachment));
+    assertThatThrownBy(() -> cut.processAfter(readEventContext, List.of(attachment)))
+        .isInstanceOf(AttachmentStatusException.class);
 
     verify(asyncMalwareScanExecutor)
         .scanAsync(
@@ -243,7 +249,8 @@ class ReadAttachmentsHandlerTest {
     attachment.setContent(null);
     attachment.setStatus(StatusCode.INFECTED);
 
-    cut.processAfter(readEventContext, List.of(attachment));
+    assertThatThrownBy(() ->
+    cut.processAfter(readEventContext, List.of(attachment))).isInstanceOf(AttachmentStatusException.class);
 
     verifyNoInteractions(asyncMalwareScanExecutor);
   }
@@ -256,13 +263,10 @@ class ReadAttachmentsHandlerTest {
     attachment.setContent(mock(InputStream.class));
     attachment.setStatus(StatusCode.CLEAN);
     attachment.setScannedAt(Instant.now().minus(4, ChronoUnit.DAYS));
-    doThrow(AttachmentStatusException.class)
-        .when(attachmentStatusValidator)
-        .rejectIfNotClean(StatusCode.SCANNING);
 
     List<CdsData> attachments = List.of(attachment);
-    assertThrows(
-        AttachmentStatusException.class, () -> cut.processAfter(readEventContext, attachments));
+    assertThatThrownBy(() -> cut.processAfter(readEventContext, attachments))
+        .isInstanceOf(AttachmentStatusException.class);
 
     verify(persistenceService).run(any(com.sap.cds.ql.cqn.CqnUpdate.class));
     verify(asyncMalwareScanExecutor)
@@ -273,6 +277,7 @@ class ReadAttachmentsHandlerTest {
     assertThat(attachment.getStatus()).isEqualTo(StatusCode.SCANNING);
   }
 
+  @DisplayName("attachments without timestamps are scanned")
   @Test
   void scannerCalledForCleanAttachmentWithNullScannedAt() {
     mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
@@ -281,13 +286,10 @@ class ReadAttachmentsHandlerTest {
     attachment.setContent(mock(InputStream.class));
     attachment.setStatus(StatusCode.CLEAN);
     attachment.setScannedAt(null);
-    doThrow(AttachmentStatusException.class)
-        .when(attachmentStatusValidator)
-        .rejectIfNotClean(StatusCode.SCANNING);
 
     List<CdsData> attachments = List.of(attachment);
-    assertThrows(
-        AttachmentStatusException.class, () -> cut.processAfter(readEventContext, attachments));
+    assertThatThrownBy(() -> cut.processAfter(readEventContext, attachments))
+        .isInstanceOf(AttachmentStatusException.class);
 
     verify(persistenceService).run(any(com.sap.cds.ql.cqn.CqnUpdate.class));
     verify(asyncMalwareScanExecutor)
@@ -330,22 +332,23 @@ class ReadAttachmentsHandlerTest {
     verifyNoInteractions(persistenceService);
   }
 
+  @DisplayName("read is rejected for unscanned attachments")
   @Test
-  void persistenceServiceNotCalledForUnscannedAttachments() {
+  void rejectUnscanned() {
     mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
     var attachment = Attachments.create();
     attachment.setContentId("some ID");
     attachment.setContent(mock(InputStream.class));
     attachment.setStatus(StatusCode.UNSCANNED);
 
-    cut.processAfter(readEventContext, List.of(attachment));
+    assertThatThrownBy(() -> cut.processAfter(readEventContext, List.of(attachment)))
+        .isInstanceOf(AttachmentStatusException.class);
 
     verify(asyncMalwareScanExecutor)
         .scanAsync(
             readEventContext.getTarget(),
             attachment.getContentId(),
             new FieldAccessor.Composition());
-    verify(attachmentStatusValidator).rejectIfNotClean(StatusCode.UNSCANNED);
     verifyNoInteractions(persistenceService);
   }
 
@@ -370,8 +373,6 @@ class ReadAttachmentsHandlerTest {
     attachment.setId(UUID.randomUUID().toString());
 
     cut.processAfter(readEventContext, List.of(attachment));
-
-    verifyNoInteractions(attachmentStatusValidator);
   }
 
   @Test
@@ -383,7 +384,6 @@ class ReadAttachmentsHandlerTest {
 
     cut.processAfter(readEventContext, List.of(attachment));
 
-    verifyNoInteractions(attachmentStatusValidator);
     assertThat(attachment.getContent()).isNull();
   }
 
@@ -437,7 +437,7 @@ class ReadAttachmentsHandlerTest {
       attachment.setStatus(StatusCode.UNSCANNED);
 
       List<CdsData> attachments = List.of(attachment);
-      assertDoesNotThrow(() -> cut.processAfter(readEventContext, attachments));
+      assertThatCode(() -> cut.processAfter(readEventContext, attachments)).doesNotThrowAnyException();
 
       verifyNoInteractions(asyncMalwareScanExecutor);
       verifyNoInteractions(persistenceService);

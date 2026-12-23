@@ -14,7 +14,6 @@ import com.sap.cds.feature.attachments.handler.applicationservice.modifyevents.D
 import com.sap.cds.feature.attachments.handler.applicationservice.modifyevents.MarkAsDeletedAttachmentEvent;
 import com.sap.cds.feature.attachments.handler.applicationservice.modifyevents.ModifyAttachmentEventFactory;
 import com.sap.cds.feature.attachments.handler.applicationservice.modifyevents.UpdateAttachmentEvent;
-import com.sap.cds.feature.attachments.handler.applicationservice.readhelper.AttachmentStatusValidator;
 import com.sap.cds.feature.attachments.handler.applicationservice.transaction.CreationChangeSetListener;
 import com.sap.cds.feature.attachments.handler.applicationservice.transaction.ListenerProvider;
 import com.sap.cds.feature.attachments.handler.common.AssociationCascader;
@@ -176,7 +175,6 @@ public class Registration implements CdsRuntimeConfiguration {
       ReadAttachmentsHandler readAttachmentsHandler =
           new ReadAttachmentsHandler(
               attachmentService,
-              new AttachmentStatusValidator(),
               scanRunner,
               persistenceService,
               cascader);
