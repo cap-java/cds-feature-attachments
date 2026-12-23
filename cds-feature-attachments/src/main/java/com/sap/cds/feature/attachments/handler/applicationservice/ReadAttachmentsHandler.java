@@ -10,7 +10,7 @@ import com.sap.cds.CdsDataProcessor;
 import com.sap.cds.CdsDataProcessor.Converter;
 import com.sap.cds.feature.attachments.generated.cds4j.sap.attachments.Attachments;
 import com.sap.cds.feature.attachments.generated.cds4j.sap.attachments.StatusCode;
-import com.sap.cds.feature.attachments.handler.applicationservice.readhelper.AttachmentStatusValidator;
+import com.sap.cds.feature.attachments.handler.applicationservice.readhelper.AttachmentStatusException;
 import com.sap.cds.feature.attachments.handler.applicationservice.readhelper.BeforeReadItemsModifier;
 import com.sap.cds.feature.attachments.handler.applicationservice.readhelper.LazyProxyInputStream;
 import com.sap.cds.feature.attachments.handler.common.ApplicationHandlerHelper;
@@ -69,7 +69,6 @@ public class ReadAttachmentsHandler implements EventHandler {
   static final Duration RESCAN_THRESHOLD = Duration.ofDays(3);
 
   private final AttachmentService attachmentService;
-  private final AttachmentStatusValidator statusValidator;
   private final AsyncMalwareScanExecutor scanExecutor;
   private final PersistenceService persistenceService;
   private final AssociationCascader cascader;
@@ -77,12 +76,10 @@ public class ReadAttachmentsHandler implements EventHandler {
 
   public ReadAttachmentsHandler(
       AttachmentService attachmentService,
-      AttachmentStatusValidator statusValidator,
       AsyncMalwareScanExecutor scanExecutor,
       PersistenceService persistenceService,
       AssociationCascader cascader) {
     this.attachmentService = attachmentService;
-    this.statusValidator = statusValidator;
     this.scanExecutor = scanExecutor;
     this.persistenceService = persistenceService;
     this.cascader = cascader;
@@ -124,7 +121,7 @@ public class ReadAttachmentsHandler implements EventHandler {
               if (scanEnabled
                   && (isContentValueRequest(path.target().keys()) || attachmentCtx.isInline())) {
                 triggerRescanIfStale(path, attachment, attachmentCtx);
-                statusValidator.rejectIfNotClean(attachment.getStatus());
+                rejectIfNotClean(attachment.getStatus());
               }
               Supplier<InputStream> supplier =
                   nonNull(content)
@@ -197,6 +194,14 @@ public class ReadAttachmentsHandler implements EventHandler {
     persistenceService.run(update);
 
     attachment.setStatus(StatusCode.SCANNING);
+  }
+
+  private static void rejectIfNotClean(String status) {
+    if (!StatusCode.CLEAN.equals(status)) {
+      throw StatusCode.UNSCANNED.equals(status) || StatusCode.SCANNING.equals(status)
+          ? AttachmentStatusException.getNotScannedException()
+          : AttachmentStatusException.getNotCleanException();
+    }
   }
 
   private boolean isContentValueRequest(Map<String, Object> keys) {
