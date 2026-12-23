@@ -80,6 +80,7 @@ class ReadAttachmentsHandlerTest {
     readEventContext = mock(CdsReadEventContext.class);
   }
 
+  @DisplayName("processBefore does not throw for entity with attachment associations")
   @Test
   void fieldNamesCorrectReadWithAssociations() {
     var select = Select.from(RootTable_.class).columns(RootTable_::ID);
@@ -88,6 +89,7 @@ class ReadAttachmentsHandlerTest {
     assertThatCode(() -> cut.processBefore(readEventContext)).doesNotThrowAnyException();
   }
 
+  @DisplayName("processBefore does not throw for entity without attachment associations")
   @Test
   void fieldNamesCorrectReadWithoutAssociations() {
     var select = Select.from(Attachment_.class).columns(Attachment_::ID);
@@ -96,6 +98,7 @@ class ReadAttachmentsHandlerTest {
     assertThatCode(() -> cut.processBefore(readEventContext)).doesNotThrowAnyException();
   }
 
+  @DisplayName("processBefore does not throw for entity without media fields")
   @Test
   void noFieldNamesFound() {
     var select = Select.from(EventItems_.class).columns(EventItems_::note);
@@ -104,25 +107,21 @@ class ReadAttachmentsHandlerTest {
     assertThatCode(() -> cut.processBefore(readEventContext)).doesNotThrowAnyException();
   }
 
+  @DisplayName("content fields in deeply nested structures are wrapped in a lazy proxy")
   @Test
   void dataFilledWithDeepStructure() throws IOException {
     var testString = "test";
     try (var testStream = new ByteArrayInputStream(testString.getBytes(StandardCharsets.UTF_8))) {
 
       var item1 = Items.create();
-      var attachmentWithNullValueContent = Attachments.create();
-      attachmentWithNullValueContent.setContentId("some ID");
+      var attachmentWithNullValueContent = createAttachment();
       attachmentWithNullValueContent.setContent(null);
-      attachmentWithNullValueContent.setStatus(StatusCode.CLEAN);
-      attachmentWithNullValueContent.setScannedAt(Instant.now());
       item1.setId("item id1");
       item1.setAttachments(List.of(attachmentWithNullValueContent));
 
       var item2 = Items.create();
-      var attachmentWithoutContentField = Attachments.create();
-      attachmentWithoutContentField.setContentId("some ID");
-      attachmentWithoutContentField.setStatus(StatusCode.CLEAN);
-      attachmentWithoutContentField.setScannedAt(Instant.now());
+      var attachmentWithoutContentField = createAttachment();
+      attachmentWithoutContentField.remove(Attachments.CONTENT);
       item2.setId("item id2");
       item2.setAttachments(List.of(attachmentWithoutContentField));
 
@@ -130,19 +129,16 @@ class ReadAttachmentsHandlerTest {
       item3.setId("item id3");
 
       var item4 = Items.create();
-      var attachmentWithStreamAsContent = Attachments.create();
-      attachmentWithStreamAsContent.setContentId("some ID");
+      var attachmentWithStreamAsContent = createAttachment();
       attachmentWithStreamAsContent.setContent(testStream);
-      attachmentWithStreamAsContent.setStatus(StatusCode.CLEAN);
-      attachmentWithStreamAsContent.setScannedAt(Instant.now());
       item4.setId("item id4");
       item4.setAttachments(List.of(attachmentWithStreamAsContent));
 
       var item5 = Items.create();
-      var attachmentWithStreamContentButWithoutContentId = Attachments.create();
+      var attachmentWithStreamContentButWithoutContentId = createAttachment();
       var inputMock = mock(InputStream.class);
       attachmentWithStreamContentButWithoutContentId.setContent(inputMock);
-      attachmentWithStreamContentButWithoutContentId.setStatus(StatusCode.CLEAN);
+      attachmentWithStreamContentButWithoutContentId.remove(Attachments.CONTENT_ID);
       item5.setId("item id5");
       item5.setAttachments(List.of(attachmentWithStreamContentButWithoutContentId));
       var root1 = RootTable.create();
@@ -165,6 +161,7 @@ class ReadAttachmentsHandlerTest {
     }
   }
 
+  @DisplayName("attachment content is lazily loaded from attachment service on first read")
   @Test
   void setAttachmentServiceCalled() throws IOException {
     mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
@@ -172,11 +169,8 @@ class ReadAttachmentsHandlerTest {
     var testString = "test";
     try (var testStream = new ByteArrayInputStream(testString.getBytes(StandardCharsets.UTF_8))) {
       when(attachmentService.readAttachment(any())).thenReturn(testStream);
-      var attachment = Attachments.create();
-      attachment.setContentId("some ID");
+      var attachment = createAttachment();
       attachment.setContent(null);
-      attachment.setStatus(StatusCode.CLEAN);
-      attachment.setScannedAt(Instant.now());
 
       cut.processAfter(readEventContext, List.of(attachment));
 
@@ -188,14 +182,14 @@ class ReadAttachmentsHandlerTest {
     }
   }
 
+  @DisplayName("download is rejected for non-clean status: {0}")
   @ParameterizedTest
   @ValueSource(strings = {StatusCode.INFECTED, StatusCode.UNSCANNED})
   @EmptySource
   @NullSource
   void wrongStatusThrowsException(String status) {
     mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
-    var attachment = Attachments.create();
-    attachment.setContentId("some ID");
+    var attachment = createAttachment();
     attachment.setContent(null);
     attachment.setStatus(status);
 
@@ -204,12 +198,11 @@ class ReadAttachmentsHandlerTest {
         .isInstanceOf(AttachmentStatusException.class);
   }
 
+  @DisplayName("unscanned attachment with content triggers scan and rejects download")
   @Test
   void scannerCalledForUnscannedAttachments() {
     mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
-    var attachment = Attachments.create();
-    attachment.setContentId("some ID");
-    attachment.setContent(mock(InputStream.class));
+    var attachment = createAttachment();
     attachment.setStatus(StatusCode.UNSCANNED);
 
     assertThatThrownBy(() ->
@@ -226,8 +219,7 @@ class ReadAttachmentsHandlerTest {
   @Test
   void scannerCalledForUnscannedAttachmentsIfNoContentProvided() {
     mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
-    var attachment = Attachments.create();
-    attachment.setContentId("some ID");
+    var attachment = createAttachment();
     attachment.setContent(null);
     attachment.setStatus(StatusCode.UNSCANNED);
 
@@ -241,11 +233,11 @@ class ReadAttachmentsHandlerTest {
             new FieldAccessor.Composition());
   }
 
+  @DisplayName("infected attachment does not trigger scan")
   @Test
   void scannerNotCalledForInfectedAttachments() {
     mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
-    var attachment = Attachments.create();
-    attachment.setContentId("some ID");
+    var attachment = createAttachment();
     attachment.setContent(null);
     attachment.setStatus(StatusCode.INFECTED);
 
@@ -255,13 +247,11 @@ class ReadAttachmentsHandlerTest {
     verifyNoInteractions(asyncMalwareScanExecutor);
   }
 
+  @DisplayName("stale clean attachment triggers rescan, status transitions to SCANNING, and download is rejected")
   @Test
   void scannerCalledForStaleCleanAttachment() {
     mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
-    var attachment = Attachments.create();
-    attachment.setContentId("some ID");
-    attachment.setContent(mock(InputStream.class));
-    attachment.setStatus(StatusCode.CLEAN);
+    var attachment = createAttachment();
     attachment.setScannedAt(Instant.now().minus(4, ChronoUnit.DAYS));
 
     List<CdsData> attachments = List.of(attachment);
@@ -281,10 +271,7 @@ class ReadAttachmentsHandlerTest {
   @Test
   void scannerCalledForCleanAttachmentWithNullScannedAt() {
     mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
-    var attachment = Attachments.create();
-    attachment.setContentId("some ID");
-    attachment.setContent(mock(InputStream.class));
-    attachment.setStatus(StatusCode.CLEAN);
+    var attachment = createAttachment();
     attachment.setScannedAt(null);
 
     List<CdsData> attachments = List.of(attachment);
@@ -300,13 +287,11 @@ class ReadAttachmentsHandlerTest {
     assertThat(attachment.getStatus()).isEqualTo(StatusCode.SCANNING);
   }
 
+  @DisplayName("recently scanned clean attachment is served without triggering a rescan")
   @Test
   void scannerNotCalledForFreshCleanAttachment() {
     mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
-    var attachment = Attachments.create();
-    attachment.setContentId("some ID");
-    attachment.setContent(mock(InputStream.class));
-    attachment.setStatus(StatusCode.CLEAN);
+    var attachment = createAttachment();
     attachment.setScannedAt(Instant.now().minus(1, ChronoUnit.DAYS));
 
     cut.processAfter(readEventContext, List.of(attachment));
@@ -316,13 +301,11 @@ class ReadAttachmentsHandlerTest {
     assertThat(attachment.getStatus()).isEqualTo(StatusCode.CLEAN);
   }
 
+  @DisplayName("clean attachment scanned within threshold is not rescanned")
   @Test
   void scannerNotCalledForCleanAttachmentScannedExactlyAtThreshold() {
     mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
-    var attachment = Attachments.create();
-    attachment.setContentId("some ID");
-    attachment.setContent(mock(InputStream.class));
-    attachment.setStatus(StatusCode.CLEAN);
+    var attachment = createAttachment();
     attachment.setScannedAt(
         Instant.now().minus(ReadAttachmentsHandler.RESCAN_THRESHOLD).plusSeconds(60));
 
@@ -336,9 +319,7 @@ class ReadAttachmentsHandlerTest {
   @Test
   void rejectUnscanned() {
     mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
-    var attachment = Attachments.create();
-    attachment.setContentId("some ID");
-    attachment.setContent(mock(InputStream.class));
+    var attachment = createAttachment();
     attachment.setStatus(StatusCode.UNSCANNED);
 
     assertThatThrownBy(() -> cut.processAfter(readEventContext, List.of(attachment)))
@@ -352,6 +333,7 @@ class ReadAttachmentsHandlerTest {
     verifyNoInteractions(persistenceService);
   }
 
+  @DisplayName("entities without media fields are not processed")
   @Test
   void attachmentServiceNotCalledIfNoMediaType() {
     var eventItem = EventItems.create();
@@ -363,18 +345,18 @@ class ReadAttachmentsHandlerTest {
     verifyNoInteractions(attachmentService);
   }
 
+  @DisplayName("status is not validated when reading metadata (non-$value request)")
   @Test
   void statusNotVerifiedIfNotOnlyContentIsRequested() {
     mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
-    var attachment = Attachments.create();
-    attachment.setContentId("some ID");
-    attachment.setContent(mock(InputStream.class));
+    var attachment = createAttachment();
     attachment.setStatus(StatusCode.INFECTED);
     attachment.setId(UUID.randomUUID().toString());
 
     cut.processAfter(readEventContext, List.of(attachment));
   }
 
+  @DisplayName("attachment without contentId leaves content null")
   @Test
   void emptyContentIdAndEmptyContentReturnNullContent() {
     mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
@@ -398,9 +380,7 @@ class ReadAttachmentsHandlerTest {
       cut.setScanEnabled(false);
 
       mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
-      attachment = Attachments.create();
-      attachment.setContentId("some ID");
-      attachment.setContent(mock(InputStream.class));
+      attachment = createAttachment();
     }
 
     @DisplayName("stale clean attachments are not rescanned")
@@ -444,6 +424,7 @@ class ReadAttachmentsHandlerTest {
     }
   }
 
+  @DisplayName("processBefore rewrites CQN for entity with inline attachment fields")
   @Test
   void processBeforeWithInlineOnlyEntity() {
     var select = Select.from(InlineOnly_.class).columns(InlineOnly_::ID);
@@ -454,6 +435,7 @@ class ReadAttachmentsHandlerTest {
     verify(readEventContext).setCqn(any(CqnSelect.class));
   }
 
+  @DisplayName("processBefore rewrites CQN for entity with both composition and inline attachment fields")
   @Test
   void processBeforeWithBothCompositionAndInlineEntity() {
     var select = Select.from(RootTable_.class).columns(RootTable_::ID);
@@ -464,6 +446,7 @@ class ReadAttachmentsHandlerTest {
     verify(readEventContext).setCqn(any(CqnSelect.class));
   }
 
+  @DisplayName("inline attachment content is wrapped in a lazy proxy")
   @Test
   void processAfterWithInlineAttachmentData() {
     mockEventContext(RootTable_.CDS_NAME, mock(CqnSelect.class));
@@ -478,6 +461,7 @@ class ReadAttachmentsHandlerTest {
     assertThat(root.getProfilePictureContent()).isInstanceOf(LazyProxyInputStream.class);
   }
 
+  @DisplayName("inline attachment without contentId returns original content unchanged")
   @Test
   void processAfterWithInlineAttachmentWithoutContentIdReturnsOriginalValue() {
     mockEventContext(RootTable_.CDS_NAME, mock(CqnSelect.class));
@@ -488,6 +472,15 @@ class ReadAttachmentsHandlerTest {
     cut.processAfter(readEventContext, List.of(root));
 
     assertThat(root.getProfilePictureContent()).isSameAs(originalStream);
+  }
+
+  private static Attachments createAttachment() {
+    var attachment = Attachments.create();
+    attachment.setContentId("some ID");
+    attachment.setStatus(StatusCode.CLEAN);
+    attachment.setScannedAt(Instant.now());
+    attachment.setContent(mock(InputStream.class));
+    return attachment;
   }
 
   private void mockEventContext(String entityName, CqnSelect select) {
