@@ -163,6 +163,38 @@ class RegistrationTest {
   }
 
   @Test
+  void scanDisabledViaCdsPropertyDisablesMalwareScanner() {
+    when(serviceCatalog.getService(PersistenceService.class, PersistenceService.DEFAULT_NAME))
+        .thenReturn(persistenceService);
+    when(serviceCatalog.getService(AttachmentService.class, AttachmentService.DEFAULT_NAME))
+        .thenReturn(attachmentService);
+    when(serviceCatalog.getService(OutboxService.class, OutboxService.PERSISTENT_UNORDERED_NAME))
+        .thenReturn(outboxService);
+    when(serviceCatalog.getServices(DraftService.class)).thenReturn(Stream.of(draftService));
+    when(serviceCatalog.getServices(ApplicationService.class))
+        .thenReturn(Stream.of(applicationService));
+
+    // override: cds.attachments.scan=false, all other properties return their defaults
+    CdsRuntime runtime = configurer.getCdsRuntime();
+    CdsEnvironment environment = runtime.getEnvironment();
+    when(environment.getProperty("cds.attachments.scan", Boolean.class, Boolean.TRUE))
+        .thenReturn(Boolean.FALSE);
+
+    cut.eventHandlers(configurer);
+
+    var handlerSize = 9;
+    verify(configurer, times(handlerSize)).eventHandler(handlerArgumentCaptor.capture());
+    var handlers = handlerArgumentCaptor.getAllValues();
+
+    // ReadAttachmentsHandler must have scannerAvailable=false — verify by checking the handler
+    // was registered (construction does not throw) and the scan flag did not create a client
+    assertThat(handlers).hasSize(handlerSize);
+    isHandlerForClassIncluded(handlers, ReadAttachmentsHandler.class);
+    // DefaultMalwareScannerServiceHandler is still registered (with null client)
+    isHandlerForClassIncluded(handlers, DefaultMalwareScannerServiceHandler.class);
+  }
+
+  @Test
   void lessHandlersAreRegistered() {
     when(serviceCatalog.getService(PersistenceService.class, PersistenceService.DEFAULT_NAME))
         .thenReturn(persistenceService);

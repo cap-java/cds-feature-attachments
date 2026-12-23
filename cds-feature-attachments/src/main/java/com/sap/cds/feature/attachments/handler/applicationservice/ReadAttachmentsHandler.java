@@ -73,21 +73,23 @@ public class ReadAttachmentsHandler implements EventHandler {
   private final AsyncMalwareScanExecutor scanExecutor;
   private final PersistenceService persistenceService;
   private final AssociationCascader cascader;
-  private final boolean scannerAvailable;
+  private boolean scanEnabled;
 
   public ReadAttachmentsHandler(
       AttachmentService attachmentService,
       AttachmentStatusValidator statusValidator,
       AsyncMalwareScanExecutor scanExecutor,
       PersistenceService persistenceService,
-      AssociationCascader cascader,
-      boolean scannerAvailable) {
+      AssociationCascader cascader) {
     this.attachmentService = attachmentService;
     this.statusValidator = statusValidator;
     this.scanExecutor = scanExecutor;
     this.persistenceService = persistenceService;
     this.cascader = cascader;
-    this.scannerAvailable = scannerAvailable;
+  }
+
+  public void setScanEnabled(boolean scanEnabled) {
+    this.scanEnabled = scanEnabled;
   }
 
   @Before
@@ -119,7 +121,8 @@ public class ReadAttachmentsHandler implements EventHandler {
             Attachments attachment = attachmentCtx.extractFrom(path.target().values());
             InputStream content = attachment.getContent();
             if (nonNull(attachment.getContentId())) {
-              if (isContentValueRequest(path.target().keys()) || attachmentCtx.isInline()) {
+              if (scanEnabled
+                  && (isContentValueRequest(path.target().keys()) || attachmentCtx.isInline())) {
                 triggerRescanIfStale(path, attachment, attachmentCtx);
                 statusValidator.rejectIfNotClean(attachment.getStatus());
               }
@@ -146,7 +149,7 @@ public class ReadAttachmentsHandler implements EventHandler {
         "In verify status for content id {} and status {}",
         attachment.getContentId(),
         currentStatus);
-    if (scannerAvailable && needsScan(currentStatus, attachment.getScannedAt())) {
+    if (needsScan(currentStatus, attachment.getScannedAt())) {
       if (StatusCode.CLEAN.equals(currentStatus)) {
         transitionToScanning(path.target().entity(), attachment, attachmentCtx);
       }

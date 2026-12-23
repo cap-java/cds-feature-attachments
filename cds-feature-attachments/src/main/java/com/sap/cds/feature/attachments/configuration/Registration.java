@@ -30,7 +30,6 @@ import com.sap.cds.feature.attachments.service.handler.DefaultAttachmentsService
 import com.sap.cds.feature.attachments.service.handler.DefaultMalwareScannerServiceHandler;
 import com.sap.cds.feature.attachments.service.handler.transaction.EndTransactionMalwareScanProvider;
 import com.sap.cds.feature.attachments.service.handler.transaction.EndTransactionMalwareScanRunner;
-import com.sap.cds.feature.attachments.service.malware.AttachmentMalwareScanner;
 import com.sap.cds.feature.attachments.service.malware.DefaultAttachmentMalwareScanner;
 import com.sap.cds.feature.attachments.service.malware.client.DefaultMalwareScanClient;
 import com.sap.cds.feature.attachments.service.malware.client.MalwareScanClient;
@@ -121,7 +120,14 @@ public class Registration implements CdsRuntimeConfiguration {
     }
 
     // build malware scanner client, could be null if no service binding is available
-    MalwareScanClient scanClient = buildMalwareScanClient(runtime.getEnvironment());
+    CdsEnvironment environment = runtime.getEnvironment();
+    boolean scanEnabled =
+        environment.getProperty("cds.attachments.scan", Boolean.class, Boolean.TRUE);
+    if (!scanEnabled) {
+      logger.info(
+          "Automatic attachment malware scanning is disabled via 'cds.attachments.scan=false'.");
+    }
+    MalwareScanClient scanClient = buildMalwareScanClient(environment);
 
     // determine default max size based on malware scanner binding availability
     String defaultMaxSize =
@@ -129,8 +135,9 @@ public class Registration implements CdsRuntimeConfiguration {
             ? ModifyApplicationHandlerHelper.DEFAULT_SIZE_WITH_SCANNER
             : ModifyApplicationHandlerHelper.UNLIMITED_SIZE;
 
-    AttachmentMalwareScanner malwareScanner =
+    DefaultAttachmentMalwareScanner malwareScanner =
         new DefaultAttachmentMalwareScanner(persistenceService, attachmentService, scanClient);
+    malwareScanner.setScanEnabled(scanEnabled);
 
     EndTransactionMalwareScanProvider malwareScanEndTransactionListener =
         (attachmentEntity, contentId, fieldAccessor) ->
@@ -166,14 +173,15 @@ public class Registration implements CdsRuntimeConfiguration {
       EndTransactionMalwareScanRunner scanRunner =
           new EndTransactionMalwareScanRunner(
               null, null, new FieldAccessor.Composition(), malwareScanner, runtime);
-      configurer.eventHandler(
+      ReadAttachmentsHandler readAttachmentsHandler =
           new ReadAttachmentsHandler(
               attachmentService,
               new AttachmentStatusValidator(),
               scanRunner,
               persistenceService,
-              cascader,
-              scanClient != null));
+              cascader);
+      readAttachmentsHandler.setScanEnabled(scanEnabled);
+      configurer.eventHandler(readAttachmentsHandler);
     } else {
       logger.debug(
           "No application service is available. Application service event handlers will not be registered.");
@@ -224,7 +232,7 @@ public class Registration implements CdsRuntimeConfiguration {
       return new DefaultMalwareScanClient(clientProvider);
     }
 
-    logger.info("No Malware Scanning service binding found, malware scanning is disabled.");
+    logger.info("No Malware Scanning service binding found.");
     return null;
   }
 

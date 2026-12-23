@@ -44,9 +44,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EmptySource;
 import org.junit.jupiter.params.provider.NullSource;
@@ -81,8 +79,8 @@ class ReadAttachmentsHandlerTest {
             attachmentStatusValidator,
             asyncMalwareScanExecutor,
             persistenceService,
-            new AssociationCascader(),
-            true);
+            new AssociationCascader());
+    cut.setScanEnabled(true);
 
     readEventContext = mock(CdsReadEventContext.class);
   }
@@ -389,80 +387,61 @@ class ReadAttachmentsHandlerTest {
     assertThat(attachment.getContent()).isNull();
   }
 
-  @Test
-  void scannerNotAvailable_staleCleanAttachmentIsNotRescanned() {
-    var handlerWithoutScanner =
-        new ReadAttachmentsHandler(
-            attachmentService,
-            attachmentStatusValidator,
-            asyncMalwareScanExecutor,
-            persistenceService,
-            new AssociationCascader(),
-            false);
-    mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
-    var attachment = Attachments.create();
-    attachment.setContentId("some ID");
-    attachment.setContent(mock(InputStream.class));
-    attachment.setStatus(StatusCode.CLEAN);
-    attachment.setScannedAt(Instant.now().minus(4, ChronoUnit.DAYS));
+  @DisplayName("If scanning is disabled, ")
+  @Nested
+  class ScanningDisabled {
 
-    handlerWithoutScanner.processAfter(readEventContext, List.of(attachment));
+    private Attachments attachment;
 
-    verifyNoInteractions(asyncMalwareScanExecutor);
-    verifyNoInteractions(persistenceService);
-    assertThat(attachment.getStatus()).isEqualTo(StatusCode.CLEAN);
-  }
+    @BeforeEach
+    void setup() {
+      cut.setScanEnabled(false);
 
-  @Test
-  void scannerNotAvailable_cleanAttachmentWithNullScannedAtIsNotRescanned() {
-    var handlerWithoutScanner =
-        new ReadAttachmentsHandler(
-            attachmentService,
-            attachmentStatusValidator,
-            asyncMalwareScanExecutor,
-            persistenceService,
-            new AssociationCascader(),
-            false);
-    mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
-    var attachment = Attachments.create();
-    attachment.setContentId("some ID");
-    attachment.setContent(mock(InputStream.class));
-    attachment.setStatus(StatusCode.CLEAN);
-    attachment.setScannedAt(null);
+      mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
+      attachment = Attachments.create();
+      attachment.setContentId("some ID");
+      attachment.setContent(mock(InputStream.class));
+    }
 
-    handlerWithoutScanner.processAfter(readEventContext, List.of(attachment));
+    @DisplayName("stale clean attachments are not rescanned")
+    @Test
+    void noRescanClean() {
+      attachment.setStatus(StatusCode.CLEAN);
+      attachment.setScannedAt(Instant.now().minus(4, ChronoUnit.DAYS));
 
-    verifyNoInteractions(asyncMalwareScanExecutor);
-    verifyNoInteractions(persistenceService);
-    assertThat(attachment.getStatus()).isEqualTo(StatusCode.CLEAN);
-  }
+      cut.processAfter(readEventContext, List.of(attachment));
 
-  @Test
-  void scannerNotAvailable_unscannedAttachmentStillFailsValidation() {
-    var handlerWithoutScanner =
-        new ReadAttachmentsHandler(
-            attachmentService,
-            attachmentStatusValidator,
-            asyncMalwareScanExecutor,
-            persistenceService,
-            new AssociationCascader(),
-            false);
-    mockEventContext(Attachment_.CDS_NAME, mock(CqnSelect.class));
-    var attachment = Attachments.create();
-    attachment.setContentId("some ID");
-    attachment.setContent(mock(InputStream.class));
-    attachment.setStatus(StatusCode.UNSCANNED);
-    doThrow(AttachmentStatusException.class)
-        .when(attachmentStatusValidator)
-        .rejectIfNotClean(StatusCode.UNSCANNED);
+      verifyNoInteractions(asyncMalwareScanExecutor);
+      verifyNoInteractions(persistenceService);
+      assertThat(attachment.getStatus()).isEqualTo(StatusCode.CLEAN);
+    }
 
-    List<CdsData> attachments = List.of(attachment);
-    assertThrows(
-        AttachmentStatusException.class,
-        () -> handlerWithoutScanner.processAfter(readEventContext, attachments));
+    @DisplayName("clean attachment without timestamps are not rescanned")
+    @Test
+    void noRescanWithoutTimestamp() {
+      attachment.setContent(mock(InputStream.class));
+      attachment.setStatus(StatusCode.CLEAN);
+      attachment.setScannedAt(null);
 
-    verifyNoInteractions(asyncMalwareScanExecutor);
-    verifyNoInteractions(persistenceService);
+      cut.processAfter(readEventContext, List.of(attachment));
+
+      verifyNoInteractions(asyncMalwareScanExecutor);
+      verifyNoInteractions(persistenceService);
+      assertThat(attachment.getStatus()).isEqualTo(StatusCode.CLEAN);
+    }
+
+    @DisplayName("unscanned attachments can be downloaded")
+    @Test
+    void canDownloadUnscanned() {
+      attachment.setContent(mock(InputStream.class));
+      attachment.setStatus(StatusCode.UNSCANNED);
+
+      List<CdsData> attachments = List.of(attachment);
+      assertDoesNotThrow(() -> cut.processAfter(readEventContext, attachments));
+
+      verifyNoInteractions(asyncMalwareScanExecutor);
+      verifyNoInteractions(persistenceService);
+    }
   }
 
   @Test
